@@ -309,6 +309,7 @@ while ($startTime <= $endTimeLimit) {
                                 <?php
                                     $latestSemyr = \App\Models\semyr::query()->latest('id')->first();
                                 ?>
+                                <input type="hidden" name="type" value="permanent">
                                 <input type="hidden" name="Semester" value="<?php echo e($latestSemyr->semester ?? ''); ?>">
                                 <input type="hidden" name="School_year" value="<?php echo e($latestSemyr->school_year ?? ''); ?>">
                                 <input type="hidden" name="sched_Status" value="Regular">
@@ -540,6 +541,41 @@ while ($startTime <= $endTimeLimit) {
                                     document.addEventListener('DOMContentLoaded', function () {
                                         const form = document.querySelector('form[action="<?php echo e(route('schedules.store')); ?>"]');
                                         if (!form) return;
+
+                                        function filterEndTimeOptions(startSelect, endSelect) {
+                                            if (!(startSelect instanceof HTMLSelectElement) || !(endSelect instanceof HTMLSelectElement)) return;
+
+                                            const endOptions = Array.from(endSelect.options).filter((option) => option.value);
+
+                                            function updateEndOptions() {
+                                                const startTime = startSelect.value;
+
+                                                endOptions.forEach((option) => {
+                                                    const isNotAfterStart = startTime && option.value <= startTime;
+                                                    option.hidden = Boolean(isNotAfterStart);
+                                                    option.disabled = Boolean(isNotAfterStart);
+                                                });
+
+                                                if (startTime && endSelect.value && endSelect.value <= startTime) {
+                                                    endSelect.value = '';
+                                                }
+                                            }
+
+                                            startSelect.addEventListener('change', updateEndOptions);
+                                            updateEndOptions();
+                                        }
+
+                                        filterEndTimeOptions(
+                                            form.querySelector('#scheduleStartTime'),
+                                            form.querySelector('#scheduleEndTime'),
+                                        );
+
+                                        document.querySelectorAll('.schedule-edit-modal').forEach((modal) => {
+                                            filterEndTimeOptions(
+                                                modal.querySelector('[name="Start_time"]'),
+                                                modal.querySelector('[name="End_time"]'),
+                                            );
+                                        });
 
                                         const apiUrl = '<?php echo e(route('schedules.bookingsystem')); ?>';
                                         const conflictModal = new bootstrap.Modal(document.getElementById('scheduleConflictModal'));

@@ -8,6 +8,9 @@ use App\Models\users;
 use App\Models\room;
 use App\Models\bldg;
 use App\Models\college;
+use App\Models\Schedule;
+use App\Models\Report;
+use Illuminate\Support\Carbon;
 
 class room_bldg_controller extends Controller
 {
@@ -129,6 +132,63 @@ class room_bldg_controller extends Controller
     }
 
         $facultyCount = users::where('college_id', $userColId)->count();
-        return view('dashboard', compact('buildings', 'rooms', 'countRoom', 'occupiedRooms', 'facultyCount'));
+
+        $userId = (int) (session('user_id') ?? 0);
+        $userRole = (int) (session('user_role') ?? 0);
+        $today = Carbon::now();
+        $todayDate = $today->toDateString();
+        $todayFull = $today->format('l');
+        $todayShort = $today->format('D');
+        $activeTerm = Report::activeTerm();
+
+        $scheduleQuery = Schedule::with(['User', 'course', 'room', 'Program'])
+            ->when(
+                $activeTerm,
+                fn ($query) => $query
+                    ->where('School_year', $activeTerm->school_year)
+                    ->where('Semester', $activeTerm->semester),
+                fn ($query) => $query->whereRaw('1 = 0')
+            )
+            ->where(function ($query) use ($todayFull, $todayShort) {
+                $query->whereRaw('LOWER(day) LIKE ?', ['%' . strtolower($todayFull) . '%'])
+                    ->orWhereRaw('LOWER(day) LIKE ?', ['%' . strtolower($todayShort) . '%']);
+            });
+
+        if (in_array($userRole, [2, 3], true)) {
+            $scheduleQuery->whereHas('User', fn ($query) => $query->where('college_id', $userColId));
+        } elseif (in_array($userRole, [4, 5], true)) {
+            $scheduleQuery->where('user_id', $userId);
+        }
+
+        $todaySchedules = $scheduleQuery->orderBy('start_time')->get();
+        $attendanceBySchedule = Report::whereDate('attendance_date', $todayDate)
+            ->whereIn('schedule_id', $todaySchedules->pluck('id'))
+            ->get()
+            ->keyBy('schedule_id');
+
+        $upcomingClasses = $todaySchedules->map(function (Schedule $schedule) use ($today, $todayDate, $attendanceBySchedule) {
+            if (!$schedule->start_time || !$schedule->end_time) {
+                return null;
+            }
+
+            $start = Carbon::parse("{$todayDate} {$schedule->start_time}");
+            $end = Carbon::parse("{$todayDate} {$schedule->end_time}");
+            if ($end->lt($start)) {
+                $end->addDay();
+            }
+            if ($end->lt($today)) {
+                return null;
+            }
+
+            $attendance = $attendanceBySchedule->get($schedule->id);
+            $schedule->setAttribute('upcoming_start_display', $start->format('g:i A'));
+            $schedule->setAttribute('upcoming_end_display', $end->format('g:i A'));
+            $schedule->setAttribute('upcoming_status', $today->between($start, $end, true) ? 'In progress' : 'Upcoming');
+            $schedule->setAttribute('attendance_status', $attendance?->status ?? 'waiting');
+
+            return $schedule;
+        })->filter()->values();
+
+        return view('dashboard', compact('buildings', 'rooms', 'countRoom', 'occupiedRooms', 'facultyCount', 'upcomingClasses'));
     }
 }

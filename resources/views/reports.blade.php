@@ -87,9 +87,9 @@
 
     <div class="container-fluid p-5 mt-3">
         <div class="row justify-content-end">
-            <div class="col-md-9  shadow">
+            <div class="col-md-9 shadow-lg">
 
-                <div class="card schedule-card shadow-lg border-1">
+                <div class=" ">
                     <div class="schedule-header d-flex justify-content-between align-items-center flex-wrap gap-3 ">
                         <div>
                             <h5 class="mb-1 fw-bold text-dark">Faculty Schedule Overview</h5>
@@ -221,29 +221,56 @@
                         </div>
 
                         <div class="card-body">
-                            <div class="d-flex flex-wrap gap-2">
+                            <div class="d-flex flex-wrap gap-2 justify-content-center">
                                 @forelse($facultyMembers as $faculty)
                                     @php
                                         $facultyLoadModalId = 'facultyLoadModal' . $faculty->id;
                                         $facultyName = trim($faculty->first_name . ' ' . $faculty->last_name) ?: 'Faculty';
+                                        $facultyLoadUnits = (int) ($facultyLoads[$faculty->id] ?? 0);
+                                        $facultyOverloadUnits = max($facultyLoadUnits - 18, 0);
                                     @endphp
                                     <button
                                         type="button"
                                         class="btn btn-outline-primary rounded-pill"
                                         data-bs-toggle="modal"
-                                        data-bs-target="#{{ $facultyLoadModalId }}"
-                                    >
+                                        data-bs-target="#{{ $facultyLoadModalId }}">
                                         {{ $facultyName }}
                                     </button>
 
+                                    
                                     <div class="modal fade" id="{{ $facultyLoadModalId }}" tabindex="-1" aria-labelledby="{{ $facultyLoadModalId }}Label" aria-hidden="true">
+                                    
+                                        {{-- modal --}}
                                         <div class="modal-dialog">
                                             <div class="modal-content">
                                                 <div class="modal-header">
-                                                    <h5 class="modal-title" id="{{ $facultyLoadModalId }}Label">{{ $facultyName }}</h5>
+                                                    <h5 class="modal-title justify-content-center" id="{{ $facultyLoadModalId }}Label">{{ $facultyName }}</h5>
                                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                                 </div>
-                                                <div class="modal-body"></div>
+
+                                                <div class="modal-body ">
+                                                    {{-- sectioning --}}
+                                                    <div class="row d-flex justify-content-center">
+                                                            <div class="col-md-6">
+                                                                <div class="form-label">Academic Rank: {{ $faculty->Academic_rank ?: 'Not recorded' }}</div>
+                                                                <div class="form-label">Educational Attainment: Not recorded</div>
+                                                                <div class="form-label">Advisory Class: {{ $faculty->Advisory_class ?: 'Not assigned' }}</div>
+                                                                <div class="form-label">No. of Advisees: {{ $faculty->class_count ?? 'Not recorded' }}</div>
+                                                                <div class="form-label">Scholarship: Not recorded</div>
+                                                            </div>
+
+                                                            <div class="col-md-6">
+                                                                <div class="form-label">Designation: Not recorded</div>
+                                                                <div class="form-label">Total Load: {{ $facultyLoadUnits }} units</div>
+                                                                <div class="form-label">Overload: {{ $facultyOverloadUnits }} units</div>
+                                                            </div>
+
+                                                            <div class="d-flex col-md-12">
+                                                                
+                                                            </div>
+                                                    </div>
+
+                                                </div>
                                             </div>
                                         </div>
                                     </div>

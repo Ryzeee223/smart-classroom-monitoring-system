@@ -92,8 +92,22 @@
                            <div class="col-md-12">
                             <label class="form-label form-label-sm">Status</label>
                             <select name="acc_status" class="form-select form-select-sm">
-                                <option value="Present" {{ old('acc_status', $user->acc_status) === 'Present' ? 'selected' : '' }}>Present</option>
-                                <option value="Absent" {{ old('acc_status', $user->acc_status) === 'Absent' ? 'selected' : '' }}>Absent</option>
+                                @php
+                                    $accountStatusOptions = [
+                                        'Present', 'Absent', 'On leave', 'Sick leave', 'Official Business leave',
+                                        'Vacation leave', 'Maternity leave', 'Paternity leave', 'Special privilege leave',
+                                        'Special Leave benefit for women', 'Special emergency Calamity leave',
+                                        '10-day VAWC leave', 'Solo parent leave', 'Study leave', 'Adoption leave', 'Parental leave',
+                                        'Business Leave', 'Vacation', 'Active',
+                                    ];
+                                    $selectedAccountStatus = old('acc_status', $user->acc_status);
+                                @endphp
+                                @if($selectedAccountStatus && !in_array($selectedAccountStatus, $accountStatusOptions, true))
+                                    <option value="{{ $selectedAccountStatus }}" selected>{{ $selectedAccountStatus }}</option>
+                                @endif
+                                @foreach($accountStatusOptions as $accountStatusOption)
+                                    <option value="{{ $accountStatusOption }}" @selected($selectedAccountStatus === $accountStatusOption)>{{ $accountStatusOption }}</option>
+                                @endforeach
                             </select>
                            </div>
 

@@ -250,6 +250,7 @@ Route::get('/approve/{id?}', [App\Http\Controllers\RequestController::class, 'sh
 Route::get('/notifications/modal', [App\Http\Controllers\RequestController::class, 'show'])->name('notifications.modal');
 
 Route::get('/schedules', [App\Http\Controllers\schedulecontroller::class, 'index'])->name('schedules');
+Route::get('/myschedule', [App\Http\Controllers\schedulecontroller::class, 'temporary'])->name('myschedule');
 
 Route::get('/myschedule', function () {
     if (!session('logged_in') || !in_array((int) session('user_role'), [2, 3, 4, 5], true)) {
@@ -260,9 +261,37 @@ Route::get('/myschedule', function () {
     $current_user = \App\Models\User::find($user_id);
     $schedules = \App\Models\Schedule::where('user_id', $user_id)->get();
     $programs = \App\Models\Programs::all();
-    
+    $courses = \App\Models\Course::all();
+    $rooms = \App\Models\room::all();
+    $terms = \App\Models\semyr::query()->orderByDesc('id')->get();
 
-    return view('myschedule', compact('current_user', 'schedules', 'programs'));
+    $today = now();
+    $todayFull = $today->format('l');
+    $todayShort = $today->format('D');
+    $activeTerm = Report::activeTerm();
+    $myAttendance = Report::with(['schedule.user', 'schedule.course', 'schedule.room'])
+        ->whereDate('attendance_date', $today->toDateString())
+        ->where('user_id', $user_id)
+        ->where(function ($query) use ($user_id, $todayFull, $todayShort, $activeTerm) {
+            $query->whereHas('schedule', function ($scheduleQuery) use ($user_id, $todayFull, $todayShort, $activeTerm) {
+                $scheduleQuery->where('user_id', $user_id)
+                    ->where('School_year', $activeTerm?->school_year ?? '')
+                    ->where('Semester', $activeTerm?->semester ?? '')
+                    ->where(function ($dayQuery) use ($todayFull, $todayShort) {
+                        $dayQuery->whereRaw('LOWER(day) LIKE ?', ['%' . strtolower($todayFull) . '%'])
+                            ->orWhereRaw('LOWER(day) LIKE ?', ['%' . strtolower($todayShort) . '%']);
+                    });
+            })->orWhere(function ($openAttendanceQuery) use ($user_id) {
+                $openAttendanceQuery->whereNotNull('time_in')
+                    ->whereNull('time_out')
+                    ->whereHas('schedule', fn ($scheduleQuery) => $scheduleQuery->where('user_id', $user_id));
+            });
+        })
+        ->get()
+        ->sortBy(fn ($attendance) => $attendance->schedule?->start_time ?? '23:59:59')
+        ->values();
+
+    return view('myschedule', compact('current_user', 'schedules', 'programs', 'courses', 'rooms', 'terms', 'activeTerm', 'myAttendance'));
 })->name('myschedule');
 
 
@@ -304,6 +333,8 @@ Route::post('/profile/request', [App\Http\Controllers\RequestController::class, 
 
 
 Route::post('/schedules/store', [App\Http\Controllers\schedulecontroller::class, 'store'])->name('schedules.store');
+Route::post('/myschedule/temporary', [App\Http\Controllers\schedulecontroller::class, 'storeTemporary'])->name('myschedule.temporary.store');
+Route::post('/schedules/{id}/temporary/approve', [App\Http\Controllers\schedulecontroller::class, 'approveTemporary'])->name('schedules.temporary.approve');
 Route::put('/schedules/{id}', [App\Http\Controllers\schedulecontroller::class, 'update'])->name('schedules.update');
 Route::delete('/schedules/{id}/archive', [App\Http\Controllers\schedulecontroller::class, 'softDelete'])->name('schedules.archive');
 
@@ -365,3 +396,4 @@ Route::get('/partials.notifications-modal/{id}',[App\Http\Controllers\RequestCon
 Route::get('/reports', [ReportController::class, 'index'])->name('reports');
 
 Route::post('/reports/generate', [ReportController::class, 'generate'])->name('reports.generate');
+Route::get('/reports/ifl', [ReportController::class, 'showIFL'])->name('reports.ifl');

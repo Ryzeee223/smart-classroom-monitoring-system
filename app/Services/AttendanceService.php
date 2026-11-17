@@ -77,6 +77,15 @@ class AttendanceService
                     ->where('Semester', $activeTerm->semester),
                 fn ($query) => $query->whereRaw('1 = 0')
             )
+            ->where(function ($query) use ($now) {
+                $query->where(function ($regularSchedule) {
+                    $regularSchedule->whereNull('type')->orWhere('type', '!=', 'temporary');
+                })->orWhere(function ($temporarySchedule) use ($now) {
+                    $temporarySchedule->where('type', 'temporary')
+                        ->where('status', 'approved')
+                        ->whereDate('temporary_date', $now->toDateString());
+                });
+            })
             ->where(function ($query) use ($today, $shortToday) {
                 $query->whereRaw('LOWER(day) LIKE ?', ['%' . strtolower($today) . '%'])
                     ->orWhereRaw('LOWER(day) LIKE ?', ['%' . strtolower($shortToday) . '%']);
@@ -162,8 +171,7 @@ class AttendanceService
         $attendance ??= Report::findOrCreateForSchedule($schedule, $now->toDateString());
 
         // User leave status is checked before normal attendance processing.
-        $accountStatus = strtolower(str_replace(['-', '_'], ' ', trim((string) $user->acc_status)));
-        $isOnLeave = in_array($accountStatus, ['sick leave', 'on leave', 'leave', 'sick'], true);
+        $isOnLeave = Report::accountStatusIsOnLeave($user->acc_status);
 
         // A leave status is treated as a valid attendance case, but it is tracked separately
         // so the system can still record the scan without marking the faculty as present.
@@ -221,7 +229,7 @@ class AttendanceService
                     'status_in' => $attendance->status,
                     'time_in' => $attendance->time_in,
                     'time_out' => $attendance->time_out,
-                    'message' => 'Checkout is only allowed during the final 30 minutes of class.',
+                    'message' => 'Checkout is only allowed during the final 15 minutes of class.',
                     'uid' => $scannedUid,
                     'user' => [
                         'id' => $user->id,

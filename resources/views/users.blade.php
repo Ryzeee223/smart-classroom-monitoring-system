@@ -447,8 +447,18 @@ body {
                                     <div class="col-md-6">
                                         <label for="acc_status_{{ $user->id }}" class="form-label">Status</label>
                                         <select id="acc_status_{{ $user->id }}" name="acc_status" class="form-select">
-                                            <option value="Present" {{ $user->acc_status === 'Present' ? 'selected' : '' }}>Present</option>
-                                            <option value="Absent" {{ $user->acc_status === 'Absent' ? 'selected' : '' }}>Absent</option>
+                                            @php
+                                                $accountStatusOptions = [
+                                                    'Present', 'Absent', 'On leave', 'Sick leave', 'Official Business leave',
+                                                    'Vacation leave', 'Maternity leave', 'Paternity leave', 'Special privilege leave',
+                                                    'Special Leave benefit for women', 'Special emergency Calamity leave',
+                                                    '10-day VAWC leave', 'Solo parent leave', 'Study leave', 'Adoption leave', 'Parental leave',
+                                                    'Business Leave', 'Vacation', 'Active',
+                                                ];
+                                            @endphp
+                                            @foreach($accountStatusOptions as $accountStatusOption)
+                                                <option value="{{ $accountStatusOption }}" @selected($user->acc_status === $accountStatusOption)>{{ $accountStatusOption }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                     <div class="col-12">

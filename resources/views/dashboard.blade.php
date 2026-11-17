@@ -320,7 +320,7 @@ body[data-theme="dark"] .dashboard-container .alert-light {
                 <div class="card stats-card stats-card-yellow h-100 shadow-lg">
                     <div class="card-body d-flex flex-column align-items-center text-center p-4">
                         <h6 class="text-muted mb-2">Occupied</h6>
-                        <div class="display-4 fw-bold text-warning mb-0">{{$occupiedRooms ?? 0}}</div>
+                        <div class="display-4 fw-bold text-warning mb-0" id="occupied-room-count">{{ $occupiedRooms ?? 0 }}</div>
                     </div>
                 </div>
             </div>
@@ -497,7 +497,14 @@ body[data-theme="dark"] .dashboard-container .alert-light {
                         if (!response.ok) throw new Error(`Live classroom endpoint returned HTTP ${response.status}`);
 
                         const data = await response.json();
-                        rooms.splice(0, rooms.length, ...(data.rooms || []));
+                        const liveRooms = data.rooms || [];
+                        rooms.splice(0, rooms.length, ...liveRooms);
+
+                        const occupiedCount = document.getElementById('occupied-room-count');
+                        if (occupiedCount) {
+                            occupiedCount.textContent = liveRooms.filter((room) => String(room.status).toLowerCase() === 'occupied').length;
+                        }
+
                         const activeBtn = document.querySelector('.building-tab.active');
                         renderForBuilding(
                             activeBtn ? activeBtn.getAttribute('data-building') : '',
@@ -531,167 +538,55 @@ body[data-theme="dark"] .dashboard-container .alert-light {
                 </div>
             </div>
 
-            @php
-                $role = (int) (session('user_role') ?? 0);
-            @endphp
-
-
-
             <div class="row g-3 mb-5 justify-content-center">
-
-            <!-- Attendance -->
-            @if (in_array(session('user_role'), [2,3,4,5]))
                 <div class="col-12 col-xl-11 mt-2">
-                        <div class="card shadow ">
-                            <div class="card-header">
-                                <h5 class="mb-0 fw-bold">My Attendance</h5>
-                            </div>
-                            <div class="card-body p-0">
-                                <div class="table-responsive">
-                                    <table class="table table-hover mb-0">
-                                        <thead class="table-light">
+                    <div class="card shadow-lg">
+                        <div class="card-header">
+                            <h5 class="mb-0 fw-bold">Upcoming Classes</h5>
+                            <span class="text-muted small">{{ now()->translatedFormat('l, F d, Y') }}</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Faculty</th>
+                                            <th>Class</th>
+                                            <th>Program</th>
+                                            <th>Room</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse(($upcomingClasses ?? collect()) as $upcomingClass)
                                             <tr>
-                                                <th>Class</th>
-                                                <th>Faculty Name</th>
-                                                <th>Room</th>
-                                                <th>Time In</th>
-                                                <th>Time Out</th>
-                                                <th>Course</th>
-                                                <th>Status</th>
+                                                <td>{{ $upcomingClass->upcoming_start_display }} - {{ $upcomingClass->upcoming_end_display }}</td>
+                                                <td>{{ trim(($upcomingClass->User?->first_name ?? '') . ' ' . ($upcomingClass->User?->last_name ?? '')) ?: 'Faculty' }}</td>
+                                                <td>
+                                                    <strong>{{ $upcomingClass->course?->course_code ?? 'N/A' }}</strong>
+                                                    <div class="small text-muted">{{ $upcomingClass->course?->course_name ?? 'N/A' }}</div>
+                                                </td>
+                                                <td>{{ $upcomingClass->Program?->program_abbr ?? 'N/A' }} {{ $upcomingClass->year_level }}{{ $upcomingClass->section }}</td>
+                                                <td>{{ $upcomingClass->room?->room_name ?? 'N/A' }}</td>
+                                                <td>
+                                                    <span class="badge {{ $upcomingClass->upcoming_status === 'In progress' ? 'bg-primary' : 'bg-success' }}">
+                                                        {{ $upcomingClass->upcoming_status }}
+                                                    </span>
+                                                </td>
                                             </tr>
-                                        </thead>
-                                        <tbody id="my-attendance-body" >
-    @forelse(($myAttendance ?? collect()) as $attendance)
-        @php $schedule = $attendance->schedule; @endphp
-        <tr>
-            <td>{{ $schedule?->course?->course_code ?? 'N/A' }}</td>
-            <td>{{ trim(($schedule?->user?->first_name ?? '') . ' ' . ($schedule?->user?->last_name ?? '')) ?: 'N/A' }}</td>
-            <td>{{ $schedule?->room?->room_name ?? 'N/A' }}</td>
-            <td>
-                {{ $attendance->time_in ? \Illuminate\Support\Carbon::parse($attendance->time_in)->format('g:i A') : '-' }}
-            </td>
-            <td>
-                {{ $attendance->time_out ? \Illuminate\Support\Carbon::parse($attendance->time_out)->format('g:i A') : '-' }}
-            </td>
-            <td>{{ $schedule?->course?->course_name ?? 'N/A' }}</td>
-            <td>
-                <span class="badge {{ in_array($attendance->status, ['attended', 'present']) ? 'bg-success' : (in_array($attendance->status, ['absent', 'overtime']) ? 'bg-danger' : ($attendance->status === 'ongoing' ? 'bg-primary' : 'bg-warning text-dark')) }}">
-                    {{ ucwords(str_replace('_', ' ', $attendance->status ?? 'N/A')) }}
-                </span>
-            </td>
-        </tr>
-    @empty
-        <tr class="table-active">
-            <td colspan="7" class="text-center py-4 text-muted">No attendance records found for today.</td>
-        </tr>
-    @endforelse
-</tbody>
-                                    </table>
-                                </div>
+                                        @empty
+                                            <tr>
+                                                <td colspan="6" class="text-center py-4 text-muted">No upcoming classes scheduled today.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
-            </div>                
-            @endif
-
-               
-
-                    <script>
-    let lastHandledUid = null;
-
-    function formatAttendanceTime(value) {
-        if (!value) return '-';
-        const [hours, minutes] = value.split(':');
-        const date = new Date(2000, 0, 1, Number(hours), Number(minutes));
-        return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    }
-
-    function renderAttendance(records) {
-        const body = document.getElementById('my-attendance-body');
-        if (!body) return;
-
-        body.innerHTML = records.length ? records.map(record => {
-            const status = record.status || 'waiting';
-            const badgeClass = ['attended', 'present'].includes(status)
-                ? 'bg-success'
-                : status === 'absent' ? 'bg-danger' : status === 'ongoing' ? 'bg-primary' : 'bg-warning';
-
-            return `<tr>
-                <td>${record.class}</td>
-                <td>${record.faculty}</td>
-                <td>${record.room}</td>
-                <td>${formatAttendanceTime(record.time_in)}</td>
-                <td>${formatAttendanceTime(record.time_out)}</td>
-                <td>${record.course}</td>
-                <td><span class="badge ${badgeClass}">${status.replaceAll('_', ' ').replace(/^\\w/, letter => letter.toUpperCase())}</span></td>
-            </tr>`;
-        }).join('') : `<tr class="table-active">
-            <td colspan="7" class="text-center py-4 text-muted">No attendance records found for today.</td>
-        </tr>`;
-    }
-
-    async function refreshAttendanceTable() {
-        const response = await fetch('{{ route('dashboard.attendance') }}', { headers: { Accept: 'application/json' } });
-        if (response.ok) {
-            const data = await response.json();
-            renderAttendance(data.attendance || []);
-        }
-    }
-
-    refreshAttendanceTable().catch(err => console.error('Attendance refresh error:', err));
-    setInterval(() => refreshAttendanceTable().catch(err => console.error('Attendance refresh error:', err)), 2000);
-
-    setInterval(async () => {
-        try {
-            const response = await fetch('/api/check-latest-attendance');
-            if (!response.ok) {
-                throw new Error(`RFID endpoint returned HTTP ${response.status}`);
-            }
-            const data = await response.json();
-
-            if (data.scan_data && data.uid !== lastHandledUid) {
-                const scan = data.scan_data;
-
-                if (scan.status === 'accepted') {
-                    lastHandledUid = data.uid;
-                    refreshAttendanceTable().catch(err => console.error('Attendance refresh error:', err));
-
-                    // Locate table row by attendance ID or User ID
-                    const statusBadge = document.querySelector(`#status-badge-${scan.attendance_id}`) 
-                                     || document.querySelector(`#status-user-${scan.user.id}`);
-                    const timeInCell = document.querySelector(`#time-in-${scan.attendance_id}`);
-                    const timeOutCell = document.querySelector(`#time-out-${scan.attendance_id}`);
-
-                    if (statusBadge) {
-                        statusBadge.textContent = scan.status_in.replaceAll('_', ' ').toUpperCase();
-
-                        // Set badge colors according to enum value
-                        let badgeClass = 'badge ';
-                        switch(scan.status_in) {
-                            case 'attended': badgeClass += 'bg-success'; break;
-                            case 'overtime': badgeClass += 'bg-danger'; break;
-                            case 'early_ended': badgeClass += 'bg-warning text-dark'; break;
-                            case 'ongoing': badgeClass += 'bg-primary'; break;
-                            case 'late': badgeClass += 'bg-warning text-dark'; break;
-                            case 'on_leave': badgeClass += 'bg-info text-dark'; break;
-                            case 'absent': badgeClass += 'bg-danger'; break;
-                            default: badgeClass += 'bg-secondary';
-                        }
-                        statusBadge.className = badgeClass;
-                    }
-
-                    if (timeInCell && scan.time_in) {
-                        timeInCell.textContent = scan.time_in;
-                    }
-                    if (timeOutCell && scan.time_out) {
-                        timeOutCell.textContent = scan.time_out;
-                    }
-                }
-            }
-        } catch (err) {
-            console.error('Scan polling error:', err);
-        }
-    }, 2000);
-</script>
+                    </div>
+                </div>
+            </div>
             </div>
         </div>
     </main>

@@ -56,31 +56,17 @@
                                     Reason: {{ $r->letter }}
                                     <br>
                                     <div class="d-flex gap-2 mt-2">
-                                        @if (($r->reason ?? '') === 'official business leave')
-                                            <form action="{{ route('showReason', $r->id ?? 0) }}" method="GET">
-                                                @csrf
-                                                <button type="submit" class="btn btn-outline-success btn-sm">Accept</button>
-                                            </form>
-                                            <form action="{{ route('requests.decline', $r->id ?? 0) }}" method="POST">
-                                                @csrf
-                                                <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
-                                            </form>
-                                        @elseif (($r->reason ?? '') === 'Sick leave')
-                                            <form action="{{ route('requests.approve', $r->id ?? 0) }}" method="POST">
-                                                @csrf
-                                                <button type="submit" class="btn btn-outline-success btn-sm">Accept</button>
-                                            </form>
-                                            <form action="{{ route('requests.decline', $r->id ?? 0) }}" method="POST">
-                                                @csrf
-                                                <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
-                                            </form>
-                                        @elseif (($r->reason ?? '') === 'Summer class')
+                                        @if (strtolower(trim($r->reason ?? '')) === 'summer class')
                                             <a href="{{ route('schedules') }}?user_id={{ $r->user_id ?? '' }}" class="btn btn-outline-success btn-sm">Set Schedule</a>
-                                            <form action="{{ route('requests.decline', $r->id ?? 0) }}" method="POST">
-                                                @csrf
-                                                <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
-                                            </form>
                                         @endif
+                                        <form action="{{ route('requests.approve', $r->id ?? 0) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="btn btn-outline-success btn-sm">Accept</button>
+                                        </form>
+                                        <form action="{{ route('requests.decline', $r->id ?? 0) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>
@@ -94,6 +80,39 @@
     </div>
 @else
     <div class="text-center text-muted py-4">Your requests will be reviewed by the Dean.</div>
+@endif
+
+@if((int) (session('user_role') ?? 0) === 2)
+    <div class="mt-4">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <h6 class="mb-0 fw-bold">Temporary Schedule Approvals</h6>
+            <span class="badge bg-warning text-dark">{{ ($pendingTemporarySchedules ?? collect())->count() }}</span>
+        </div>
+        <div class="list-group">
+            @forelse($pendingTemporarySchedules ?? [] as $temporarySchedule)
+                <div class="list-group-item">
+                    <div class="fw-bold small">
+                        {{ trim(($temporarySchedule->User?->first_name ?? '') . ' ' . ($temporarySchedule->User?->last_name ?? '')) ?: 'Faculty' }}
+                    </div>
+                    <div class="text-muted small mt-1">
+                        {{ $temporarySchedule->Program?->program_abbr ?? 'Program' }} {{ $temporarySchedule->year_level }}{{ $temporarySchedule->section }}
+                        | {{ $temporarySchedule->course?->course_code ?? 'Course' }}
+                        | {{ $temporarySchedule->room?->room_name ?? 'Room' }}
+                        <br>
+                        {{ \Illuminate\Support\Carbon::parse($temporarySchedule->temporary_date)->format('M j, Y') }}
+                        | {{ $temporarySchedule->day }}
+                        | {{ \Illuminate\Support\Carbon::parse($temporarySchedule->start_time)->format('g:i A') }} - {{ \Illuminate\Support\Carbon::parse($temporarySchedule->end_time)->format('g:i A') }}
+                    </div>
+                    <form method="POST" action="{{ route('schedules.temporary.approve', $temporarySchedule->id) }}" class="mt-2">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-success btn-sm">Approve Schedule</button>
+                    </form>
+                </div>
+            @empty
+                <div class="list-group-item text-center text-muted">No temporary schedules awaiting approval.</div>
+            @endforelse
+        </div>
+    </div>
 @endif
 
 <div class="mt-4">

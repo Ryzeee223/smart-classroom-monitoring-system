@@ -3,9 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Report;
 use App\Models\Request as RequestModel;
+use App\Models\Schedule;
 use App\Models\users;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 
 class RequestController extends Controller
@@ -59,11 +63,13 @@ class RequestController extends Controller
 
 public function show($id = null)
 {
-        $userRole = (int) session('user_role', 0);
-        $userCollegeId = (int) session('college_id', 0);
+        $currentUser = users::find(session('user_id'));
+        $userRole = (int) ($currentUser?->role ?? session('user_role', 0));
+        $userCollegeId = (int) ($currentUser?->college_id ?? session('college_id', 0));
 
         $req = collect();
         $recent_faculty = collect();
+        $pendingTemporarySchedules = collect();
 
         if (in_array($userRole, [2, 3], true) && $userCollegeId > 0) {
             $req = RequestModel::with('user')
@@ -82,7 +88,16 @@ public function show($id = null)
                 ->get();
         }
 
-        return view('partials.notifications-modal', compact('req', 'recent_faculty'));
+        if ($userRole === 2 && $userCollegeId > 0) {
+            $pendingTemporarySchedules = Schedule::with(['User', 'Program', 'course', 'room'])
+                ->where('type', 'temporary')
+                ->where('status', 'waiting')
+                ->whereHas('User', fn ($query) => $query->where('college_id', $userCollegeId))
+                ->latest()
+                ->get();
+        }
+
+        return view('partials.notifications-modal', compact('req', 'recent_faculty', 'pendingTemporarySchedules'));
 }
 
     /**
@@ -126,14 +141,33 @@ public function show($id = null)
 
         $validated = $request->validate([
             'letter' => 'required|string|max:255',
-            'reason' => 'required|string|max:50',
+            'reason' => [
+                'required',
+                'string',
+                Rule::in([
+                    'Sick leave',
+                    'official business leave',
+                    'vacation leave',
+                    'maternity leave',
+                    'paternity leave',
+                    'Special privilege leave',
+                    'Special Leave benefit for women',
+                    'Special emergency Calamity leave',
+                    '10-day VAWC leave',
+                    'Solo parent leave',
+                    'Study leave',
+                    'Adoption leave',
+                    'Parental leave',
+                    'other',
+                ]),
+            ],
         ]);
 
         RequestModel::create([
             'user_id'    => $userId,
             'letter'        => $validated['letter'],
             'reason'        => $validated['reason'],
-            'status'        =>$validated['status'] ?? 'pending',
+            'status'        => 'pending',
             
         ]);
 
@@ -145,17 +179,74 @@ public function show($id = null)
     {
         $requestHandle = RequestModel::findOrFail($id);
         $user = users::findOrFail($requestHandle->user_id);
+        $reason = strtolower(trim($requestHandle->reason ?? ''));
 
-        $userStatus = match (strtolower(trim($requestHandle->reason ?? ''))) {
+        $approvedReasonStatuses = [
             'sick leave' => 'Sick leave',
-            'official business leave' => 'Business Leave',
-            'vacation' => 'Vacation',
-            'absent' => 'Absent',
-            default => 'Active',
-        };
+            'official business leave' => 'Official Business leave',
+            'vacation leave' => 'Vacation leave',
+            'maternity leave' => 'Maternity leave',
+            'paternity leave' => 'Paternity leave',
+            'special privilege leave' => 'Special privilege leave',
+            'special leave benefit for women' => 'Special Leave benefit for women',
+            'special emergency calamity leave' => 'Special emergency Calamity leave',
+            '10-day vawc leave' => '10-day VAWC leave',
+            'solo parent leave' => 'Solo parent leave',
+            'study leave' => 'Study leave',
+            'adoption leave' => 'Adoption leave',
+            'parental leave' => 'Parental leave',
+        ];
+
+        $userStatus = $reason === 'summer class'
+            ? $user->acc_status
+            : ($approvedReasonStatuses[$reason] ?? 'On leave');
         
         $requestHandle->update(['status' => 'approved']);
-        $user->update(['acc_status' => $userStatus]);
+        if ($userStatus !== null) {
+            $user->update(['acc_status' => $userStatus]);
+        }
+
+        if (Report::accountStatusIsOnLeave($userStatus)) {
+            $now = Carbon::now();
+            $todayDate = $now->toDateString();
+
+            Report::query()
+                ->where('user_id', $user->id)
+                ->whereDate('attendance_date', '>', $todayDate)
+                ->update([
+                    'status' => 'on_leave',
+                    'time_in' => null,
+                    'time_out' => null,
+                ]);
+
+            $activeTerm = Report::activeTerm();
+            if ($activeTerm) {
+                $today = strtolower($now->format('l'));
+                $shortToday = strtolower($now->format('D'));
+                $upcomingSchedules = Schedule::with('User')
+                    ->where('user_id', $user->id)
+                    ->where(function ($query) {
+                        $query->whereNull('type')->orWhere('type', '!=', 'temporary');
+                    })
+                    ->where('School_year', $activeTerm->school_year)
+                    ->where('Semester', $activeTerm->semester)
+                    ->where(function ($query) use ($today, $shortToday) {
+                        $query->whereRaw('LOWER(day) LIKE ?', ['%' . $today . '%'])
+                            ->orWhereRaw('LOWER(day) LIKE ?', ['%' . $shortToday . '%']);
+                    })
+                    ->whereTime('end_time', '>=', $now->format('H:i:s'))
+                    ->get();
+
+                foreach ($upcomingSchedules as $schedule) {
+                    $attendance = Report::findOrCreateForSchedule($schedule, $todayDate);
+                    $attendance->update([
+                        'status' => 'on_leave',
+                        'time_in' => null,
+                        'time_out' => null,
+                    ]);
+                }
+            }
+        }
 
         return redirect()->route('dashboard')->with('success', 'Request Approved!');
     }

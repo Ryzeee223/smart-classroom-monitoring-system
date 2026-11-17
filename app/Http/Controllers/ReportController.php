@@ -9,11 +9,13 @@ use App\Models\users;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
+
 class ReportController extends Controller
 {
     public function reportDisplay()
     {
-        $displayrep = Report::with('attendance_date');
+        $displayrep = Report::with('attendance_date')
+            ->whereDoesntHave('schedule', fn ($query) => $query->where('type', 'temporary'));
         return view('reports', compact('displayrep'));
     }
     public function index(Request $request)
@@ -32,6 +34,7 @@ class ReportController extends Controller
         $isDean = (int) ($currentUser?->role ?? 0) === 2;
 
         $facultyMembers = collect();
+        $facultyLoads = collect();
         $rooms = collect();
 
         if ($isDean && $currentUser?->college_id) {
@@ -41,6 +44,26 @@ class ReportController extends Controller
                 ->orderBy('first_name')
                 ->orderBy('last_name')
                 ->get();
+
+            $facultyLoads = Schedule::query()
+                ->with('course:id,unit')
+                ->whereIn('user_id', $facultyMembers->pluck('id'))
+                ->where('Semester', $currentSemester)
+                ->where('School_year', $currentSchoolYear)
+                ->get()
+                ->groupBy('user_id')
+                ->map(function ($facultySchedules) {
+                    $courseAssignments = $facultySchedules->unique(fn ($schedule) => implode('|', [
+                        $schedule->course_id,
+                        $schedule->program_id,
+                        $schedule->year_level,
+                        $schedule->section,
+                        $schedule->Semester,
+                        $schedule->School_year,
+                    ]));
+
+                    return (int) $courseAssignments->sum(fn ($schedule) => $schedule->course?->unit ?? 0);
+                });
         }
 
         // Attendance is the source of report rows. Schedule only supplies
@@ -48,11 +71,13 @@ class ReportController extends Controller
         $attendances = Report::with(['user', 'schedule.course'])
             ->whereDate('attendance_date', $todayDate)
             ->where('status', '!=', 'waiting')
+            ->whereDoesntHave('schedule', fn ($query) => $query->where('type', 'temporary'))
             ->when($collegeId > 0, fn ($query) => $query->where('college_id', $collegeId))
             ->get();
 
         $displayrep = Report::whereNotNull('attendance_date')
             ->where('status', '!=', 'waiting')
+            ->whereDoesntHave('schedule', fn ($query) => $query->where('type', 'temporary'))
             ->when($collegeId > 0, fn ($query) => $query->where('college_id', $collegeId))
             ->orderByDesc('attendance_date')
             ->pluck('attendance_date')
@@ -165,6 +190,7 @@ class ReportController extends Controller
         return view('reports', [
             'facultySchedules' => $facultySchedules,
             'facultyMembers' => $facultyMembers,
+            'facultyLoads' => $facultyLoads,
             'rooms' => $rooms,
             'isDean' => $isDean,
             'nextClass' => $nextClass,
@@ -233,6 +259,7 @@ class ReportController extends Controller
         $attendanceRecords = Report::with(['user', 'schedule.course'])
             ->whereDate('attendance_date', $reportDate->toDateString())
             ->where('status', '!=', 'waiting')
+            ->whereDoesntHave('schedule', fn ($query) => $query->where('type', 'temporary'))
             ->when($collegeId > 0, fn ($query) => $query->where('college_id', $collegeId))
             ->get()
             ->sortBy(fn ($record) => $record->schedule?->start_time ?? '23:59:59');
@@ -268,4 +295,29 @@ class ReportController extends Controller
             'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);
     }
+    public function IFL(Request $request)
+    {
+        $user = \App\Models\users::find(session('id'));
+        $AcademicRank = $user?->academic_rank ?? 'N/A';
+        $EducationalAttainment = $user?->educational_attainment ?? 'N/A';
+        $AdvisoryClass = $user?->advisory_class ?? 'N/A';
+        $Scholarship = $user?->scholarship ?? 'N/A';
+
+        $unitscount = Schedule::where('user_id', $user?->id)->sum('units');
+        if ($unitscount > 18) {
+            $overload = $unitscount - 18;
+        } else {
+            $overload = 0;
+        }
+        
+            return view('reports', [
+            'AcademicRank' => $AcademicRank,
+            'EducationalAttainment' => $EducationalAttainment,
+            'AdvisoryClass' => $AdvisoryClass,
+            'Scholarship' => $Scholarship,
+            'unitscount' => $unitscount,
+            'overload' => $overload,
+        ]);
+    }
+   
 }

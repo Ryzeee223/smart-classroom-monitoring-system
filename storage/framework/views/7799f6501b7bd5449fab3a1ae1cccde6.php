@@ -58,31 +58,17 @@
 
                                     <br>
                                     <div class="d-flex gap-2 mt-2">
-                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(($r->reason ?? '') === 'official business leave'): ?>
-                                            <form action="<?php echo e(route('showReason', $r->id ?? 0)); ?>" method="GET">
-                                                <?php echo csrf_field(); ?>
-                                                <button type="submit" class="btn btn-outline-success btn-sm">Accept</button>
-                                            </form>
-                                            <form action="<?php echo e(route('requests.decline', $r->id ?? 0)); ?>" method="POST">
-                                                <?php echo csrf_field(); ?>
-                                                <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
-                                            </form>
-                                        <?php elseif(($r->reason ?? '') === 'Sick leave'): ?>
-                                            <form action="<?php echo e(route('requests.approve', $r->id ?? 0)); ?>" method="POST">
-                                                <?php echo csrf_field(); ?>
-                                                <button type="submit" class="btn btn-outline-success btn-sm">Accept</button>
-                                            </form>
-                                            <form action="<?php echo e(route('requests.decline', $r->id ?? 0)); ?>" method="POST">
-                                                <?php echo csrf_field(); ?>
-                                                <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
-                                            </form>
-                                        <?php elseif(($r->reason ?? '') === 'Summer class'): ?>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(strtolower(trim($r->reason ?? '')) === 'summer class'): ?>
                                             <a href="<?php echo e(route('schedules')); ?>?user_id=<?php echo e($r->user_id ?? ''); ?>" class="btn btn-outline-success btn-sm">Set Schedule</a>
-                                            <form action="<?php echo e(route('requests.decline', $r->id ?? 0)); ?>" method="POST">
-                                                <?php echo csrf_field(); ?>
-                                                <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
-                                            </form>
                                         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                                        <form action="<?php echo e(route('requests.approve', $r->id ?? 0)); ?>" method="POST">
+                                            <?php echo csrf_field(); ?>
+                                            <button type="submit" class="btn btn-outline-success btn-sm">Accept</button>
+                                        </form>
+                                        <form action="<?php echo e(route('requests.decline', $r->id ?? 0)); ?>" method="POST">
+                                            <?php echo csrf_field(); ?>
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>
@@ -96,6 +82,46 @@
     </div>
 <?php else: ?>
     <div class="text-center text-muted py-4">Your requests will be reviewed by the Dean.</div>
+<?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+<?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if((int) (session('user_role') ?? 0) === 2): ?>
+    <div class="mt-4">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <h6 class="mb-0 fw-bold">Temporary Schedule Approvals</h6>
+            <span class="badge bg-warning text-dark"><?php echo e(($pendingTemporarySchedules ?? collect())->count()); ?></span>
+        </div>
+        <div class="list-group">
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__empty_1 = true; $__currentLoopData = $pendingTemporarySchedules ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $temporarySchedule): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                <div class="list-group-item">
+                    <div class="fw-bold small">
+                        <?php echo e(trim(($temporarySchedule->User?->first_name ?? '') . ' ' . ($temporarySchedule->User?->last_name ?? '')) ?: 'Faculty'); ?>
+
+                    </div>
+                    <div class="text-muted small mt-1">
+                        <?php echo e($temporarySchedule->Program?->program_abbr ?? 'Program'); ?> <?php echo e($temporarySchedule->year_level); ?><?php echo e($temporarySchedule->section); ?>
+
+                        | <?php echo e($temporarySchedule->course?->course_code ?? 'Course'); ?>
+
+                        | <?php echo e($temporarySchedule->room?->room_name ?? 'Room'); ?>
+
+                        <br>
+                        <?php echo e(\Illuminate\Support\Carbon::parse($temporarySchedule->temporary_date)->format('M j, Y')); ?>
+
+                        | <?php echo e($temporarySchedule->day); ?>
+
+                        | <?php echo e(\Illuminate\Support\Carbon::parse($temporarySchedule->start_time)->format('g:i A')); ?> - <?php echo e(\Illuminate\Support\Carbon::parse($temporarySchedule->end_time)->format('g:i A')); ?>
+
+                    </div>
+                    <form method="POST" action="<?php echo e(route('schedules.temporary.approve', $temporarySchedule->id)); ?>" class="mt-2">
+                        <?php echo csrf_field(); ?>
+                        <button type="submit" class="btn btn-outline-success btn-sm">Approve Schedule</button>
+                    </form>
+                </div>
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                <div class="list-group-item text-center text-muted">No temporary schedules awaiting approval.</div>
+            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+        </div>
+    </div>
 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
 <div class="mt-4">

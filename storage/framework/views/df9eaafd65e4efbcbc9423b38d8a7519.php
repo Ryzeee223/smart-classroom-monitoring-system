@@ -449,8 +449,18 @@ body {
                                     <div class="col-md-6">
                                         <label for="acc_status_<?php echo e($user->id); ?>" class="form-label">Status</label>
                                         <select id="acc_status_<?php echo e($user->id); ?>" name="acc_status" class="form-select">
-                                            <option value="Present" <?php echo e($user->acc_status === 'Present' ? 'selected' : ''); ?>>Present</option>
-                                            <option value="Absent" <?php echo e($user->acc_status === 'Absent' ? 'selected' : ''); ?>>Absent</option>
+                                            <?php
+                                                $accountStatusOptions = [
+                                                    'Present', 'Absent', 'On leave', 'Sick leave', 'Official Business leave',
+                                                    'Vacation leave', 'Maternity leave', 'Paternity leave', 'Special privilege leave',
+                                                    'Special Leave benefit for women', 'Special emergency Calamity leave',
+                                                    '10-day VAWC leave', 'Solo parent leave', 'Study leave', 'Adoption leave', 'Parental leave',
+                                                    'Business Leave', 'Vacation', 'Active',
+                                                ];
+                                            ?>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $accountStatusOptions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $accountStatusOption): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                <option value="<?php echo e($accountStatusOption); ?>" <?php if($user->acc_status === $accountStatusOption): echo 'selected'; endif; ?>><?php echo e($accountStatusOption); ?></option>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
                                         </select>
                                     </div>
                                     <div class="col-12">

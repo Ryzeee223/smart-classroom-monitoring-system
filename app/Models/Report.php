@@ -7,7 +7,7 @@ use App\Models\semyr;
 
 class Report extends Model
 {
-    public const TIME_IN_GRACE_MINUTES = 30;
+    public const TIME_IN_GRACE_MINUTES = 15;
     public const CHECKOUT_GRACE_MINUTES = 3;
     public const EARLY_CHECKOUT = 30;
     protected $table = 'attendance';
@@ -68,9 +68,30 @@ class Report extends Model
             ->first();
     }
 
+    public static function accountStatusIsOnLeave(?string $status): bool
+    {
+        $normalizedStatus = strtolower(str_replace(['-', '_'], ' ', trim((string) $status)));
+
+        return str_contains($normalizedStatus, 'leave') || str_contains($normalizedStatus, 'sick');
+    }
+
     public static function syncForSchedule(Schedule $schedule, string $attendanceDate, Carbon $now): ?self
     {
         $attendanceDate = Carbon::parse($attendanceDate)->toDateString();
+        if ($schedule->type === 'temporary') {
+            if ($schedule->status !== 'approved'
+                || !$schedule->temporary_date
+                || Carbon::parse($schedule->temporary_date)->toDateString() !== $attendanceDate
+            ) {
+                return null;
+            }
+
+            $temporaryStart = Carbon::parse("{$attendanceDate} {$schedule->start_time}");
+            if ($now->lt($temporaryStart->copy()->subMinutes(self::TIME_IN_GRACE_MINUTES))) {
+                return null;
+            }
+        }
+
         $scheduledDays = preg_split('/[\s,\/|&-]+/', strtolower(trim((string) $schedule->day)), -1, PREG_SPLIT_NO_EMPTY);
         $attendanceDays = [
             strtolower(Carbon::parse($attendanceDate)->format('l')),
@@ -83,8 +104,7 @@ class Report extends Model
 
         $attendance = self::findOrCreateForSchedule($schedule, $attendanceDate);
 
-        $accountStatus = strtolower(str_replace(['-', '_'], ' ', trim((string) $schedule->User?->acc_status)));
-        $isOnLeave = str_contains($accountStatus, 'sick') || str_contains($accountStatus, 'leave');
+        $isOnLeave = self::accountStatusIsOnLeave($schedule->User?->acc_status);
         $start = Carbon::parse("{$attendanceDate} {$schedule->start_time}");
 
         if ($isOnLeave && $attendance->status !== 'on_leave') {
@@ -194,7 +214,35 @@ class Report extends Model
             ? Carbon::parse($attendanceDate)->toDateString()
             : Carbon::today()->toDateString();
 
-        if ($status !== 'on_leave') {
+        if ($schedule->type === 'temporary') {
+            $now = Carbon::now();
+            $temporaryDate = $schedule->temporary_date
+                ? Carbon::parse($schedule->temporary_date)->toDateString()
+                : null;
+            $temporaryStart = Carbon::parse("{$attendanceDate} {$schedule->start_time}");
+            $temporaryEnd = Carbon::parse("{$attendanceDate} {$schedule->end_time}");
+
+            if ($temporaryEnd->lt($temporaryStart)) {
+                $temporaryEnd->addDay();
+            }
+
+            if ($schedule->status !== 'approved'
+                || $temporaryDate !== $attendanceDate
+                || $now->toDateString() !== $temporaryDate
+                || $now->lt($temporaryStart->copy()->subMinutes(self::TIME_IN_GRACE_MINUTES))
+                || $now->gt($temporaryEnd->copy()->addMinutes(self::CHECKOUT_GRACE_MINUTES))
+            ) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'schedule_id' => 'Temporary attendance is only available after approval during its scheduled date and time.',
+                ]);
+            }
+        }
+
+        if (self::accountStatusIsOnLeave($schedule->User?->acc_status)) {
+            $status = 'on_leave';
+            $timeIn = null;
+            $timeOut = null;
+        } elseif ($status !== 'on_leave') {
             if ($timeIn && $timeOut && !in_array($status, ['early_ended', 'overtime'], true)) {
                 $status = 'attended';
             } elseif ($timeIn && !$timeOut && $status !== 'overtime') {

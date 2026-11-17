@@ -1,3 +1,4 @@
+                                                            <td>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -77,6 +78,40 @@
             transition: background-color .18s ease;
         }
 
+        .my-schedule-card .schedule-faculty-toggle {
+            width: 100%;
+            min-height: 2.75rem;
+            padding: .6rem .85rem;
+            border: 1px solid rgba(47,143,98,0.2);
+            border-radius: .5rem;
+            background: rgba(47,143,98,0.07);
+            color: #1f6d4a;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .my-schedule-card .schedule-faculty-toggle::after {
+            content: "";
+            width: .55rem;
+            height: .55rem;
+            margin-left: .75rem;
+            border-right: 2px solid currentColor;
+            border-bottom: 2px solid currentColor;
+            transform: rotate(45deg) translateY(-2px);
+            transition: transform .18s ease;
+        }
+
+        .my-schedule-card .schedule-faculty-toggle[aria-expanded="true"]::after {
+            transform: rotate(225deg) translate(-2px, -1px);
+        }
+
+        .my-schedule-card .schedule-dropdown {
+            padding: .75rem;
+            border: 1px solid rgba(46,111,181,0.18);
+            border-radius: .65rem;
+            background: rgba(235,245,250,0.48);
+        }
+
         body[data-theme="dark"] .my-schedule-card {
             border-color: rgba(148,163,184,0.22);
         }
@@ -120,7 +155,7 @@
 
 
                 <div class="row justify-content-center">
-                    <div class="col-12 col-md-10 col-lg-8">
+                    <div class="col-12 col-xxl-10">
                         <div class="card my-schedule-card shadow-lg">
                             <div class="card-header">
                                 <h5 class="mb-0">Welcome, <?php echo e($current_user->first_name); ?> <?php echo e($current_user->last_name); ?>!</h5>
@@ -129,7 +164,7 @@
 
                             <div class="card-body">
                                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-                                    <h4 class="mb-0">My Schedule</h4>
+                                    <h4 class="mb-0">My Schedule and Attendance</h4>
                                     <span class="text-muted"><?php echo e($schedules->count()); ?> schedule(s)</span>
                                 </div>
 
@@ -158,6 +193,7 @@
                                                         <th>Day</th>
                                                         <th>Time</th>
                                                         <th>Room</th>
+                                                        <th>Status</th>
                                                        
                                                     </tr>
                                                 </thead>
@@ -165,37 +201,170 @@
                                                     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $groupItems; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $schedule): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                                                         <tr>
                                                             <td><?php echo e($schedule->Program?->program_abbr ?? $schedule->programs?->program_abbr ?? $schedule->programs?->program_name ?? 'N/A'); ?> <?php echo e($schedule->year_level); ?> <?php echo e($schedule->section); ?></td>
+                                                            <td><?php echo e($schedule->course?->course_code ?? 'N/A'); ?></td>
                                                             <td>
-                                                                <?php echo e($schedule->course?->course_code); ?>
+                                                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($schedule->type === 'temporary' && $schedule->temporary_date): ?>
+                                                                    <?php echo e(\Illuminate\Support\Carbon::parse($schedule->temporary_date)->format('D, M j, Y')); ?>
 
+                                                                <?php else: ?>
+                                                                    <?php echo e($schedule->day ?? ($schedule->Day ?? 'N/A')); ?>
+
+                                                                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                                             </td>
-                                                            <td><?php echo e($schedule->day ?? ($schedule->Day ?? 'N/A')); ?></td>
                                                             <td>
                                                                 <?php
                                                                     $startTime = $schedule->start_time ?? ($schedule->Start_time ?? null);
                                                                     $endTime = $schedule->end_time ?? ($schedule->End_time ?? null);
                                                                 ?>
-                                                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($startTime): ?>
-                                                                    <?php echo e(\Illuminate\Support\Carbon::parse($startTime)->format('g:i A')); ?>
+                                                                <?php echo e($startTime ? \Illuminate\Support\Carbon::parse($startTime)->format('g:i A') : 'N/A'); ?>
 
-                                                                <?php else: ?>
-                                                                    N/A
-                                                                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                                                 -
-                                                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($endTime): ?>
-                                                                    <?php echo e(\Illuminate\Support\Carbon::parse($endTime)->format('g:i A')); ?>
+                                                                <?php echo e($endTime ? \Illuminate\Support\Carbon::parse($endTime)->format('g:i A') : 'N/A'); ?>
 
-                                                                <?php else: ?>
-                                                                    N/A
-                                                                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                                             </td>
-                                                            <td><?php echo e($schedule->room?->room_name); ?></td>
-                                                         
+                                                            <td><?php echo e($schedule->room?->room_name ?? 'N/A'); ?></td>
+                                                            <td>
+                                                                <span class="badge <?php echo e($schedule->type === 'temporary' && $schedule->status !== 'approved' ? 'bg-warning text-dark' : 'bg-success'); ?>">
+                                                                    <?php echo e($schedule->type === 'temporary' ? ucfirst($schedule->status ?? 'waiting') : ucfirst($schedule->sched_Status ?? 'Regular')); ?>
+
+                                                                </span>
+                                                            </td>
                                                         </tr>
                                                     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+
+                                                    <?php $temporaryScheduleId = 'temporarySchedule_' . $loop->index; ?>
+                                                    <?php
+                                                        $temporaryScheduleModalId = $temporaryScheduleId . '_modal';
+                                                        $temporaryScheduleFormId = $temporaryScheduleId . '_form';
+                                                        $startTimeOptions = [];
+                                                        $endTimeOptions = [];
+                                                        $timeCursor = \Illuminate\Support\Carbon::createFromTimeString('07:00:00');
+                                                        $timeLimit = \Illuminate\Support\Carbon::createFromTimeString('17:00:00');
+
+                                                        while ($timeCursor <= $timeLimit) {
+                                                            $startTimeOptions[] = [
+                                                                'value' => $timeCursor->format('H:i:s'),
+                                                                'label' => $timeCursor->format('g:i A'),
+                                                            ];
+                                                            $endTime = $timeCursor->copy()->addHour();
+                                                            $endTimeOptions[] = [
+                                                                'value' => $endTime->format('H:i:s'),
+                                                                'label' => $endTime->format('g:i A'),
+                                                            ];
+                                                            $timeCursor->addMinutes(30);
+                                                        }
+
+                                                        $temporaryScheduleFields = [
+                                                            [
+                                                                'label' => 'Program',
+                                                                'name' => 'program_id',
+                                                                'options' => $programs->map(fn ($program) => [
+                                                                    'value' => $program->id,
+                                                                    'label' => $program->program_abbr ?: $program->program_name,
+                                                                ]),
+                                                            ],
+                                                            [
+                                                                'label' => 'Year Level',
+                                                                'name' => 'year_level',
+                                                                'options' => [
+                                                                    ['value' => '1', 'label' => '1st'],
+                                                                    ['value' => '2', 'label' => '2nd'],
+                                                                    ['value' => '3', 'label' => '3rd'],
+                                                                    ['value' => '4', 'label' => '4th'],
+                                                                ],
+                                                            ],
+                                                            [
+                                                                'label' => 'Section',
+                                                                'name' => 'section',
+                                                                'options' => collect(range('A', 'J'))->map(fn ($section) => [
+                                                                    'value' => $section,
+                                                                    'label' => $section,
+                                                                ]),
+                                                            ],
+                                                            [
+                                                                'label' => 'Course',
+                                                                'name' => 'Course',
+                                                                'options' => $courses->map(fn ($course) => [
+                                                                    'value' => $course->id,
+                                                                    'label' => '(' . $course->course_code . ') ' . $course->course_name,
+                                                                ]),
+                                                            ],
+                                                            [
+                                                                'label' => 'Day',
+                                                                'name' => 'Day',
+                                                                'options' => collect(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])->map(fn ($day) => [
+                                                                    'value' => $day,
+                                                                    'label' => $day,
+                                                                ]),
+                                                            ],
+                                                            ['label' => 'Start Time', 'name' => 'Start_time', 'options' => $startTimeOptions],
+                                                            ['label' => 'End Time', 'name' => 'End_time', 'options' => $endTimeOptions],
+                                                            [
+                                                                'label' => 'Room',
+                                                                'name' => 'Room',
+                                                                'options' => $rooms->map(fn ($room) => [
+                                                                    'value' => $room->id,
+                                                                    'label' => $room->room_name,
+                                                                ]),
+                                                            ],
+                                                        ];
+                                                    ?>
+                                                    <tr>
+                                                        <td colspan="6">
+                                                            <div class="d-flex justify-content-end">
+                                                                <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#<?php echo e($temporaryScheduleModalId); ?>">
+                                                                    Add Temporary Schedule
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
                                                 </tbody>
                                             </table>
                                         </div>
+                                            <div class="modal fade" id="<?php echo e($temporaryScheduleModalId); ?>" tabindex="-1" aria-labelledby="<?php echo e($temporaryScheduleModalId); ?>_title" aria-hidden="true">
+                                                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title" id="<?php echo e($temporaryScheduleModalId); ?>_title">Add Temporary Schedule</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        </div>
+                                                        <form method="POST" action="<?php echo e(route('myschedule.temporary.store')); ?>" id="<?php echo e($temporaryScheduleFormId); ?>" class="temporary-schedule-form">
+                                                            <?php echo csrf_field(); ?>
+                                                            <div class="modal-body">
+                                                                <div class="temporary-schedule-fields row g-3">
+                                                                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $temporaryScheduleFields; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $field): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                                        <div class="col-12 col-md-6">
+                                                                            <label class="form-label mb-1" for="<?php echo e($temporaryScheduleId); ?>_<?php echo e($field['name']); ?>"><?php echo e($field['label']); ?></label>
+                                                                            <select class="form-select" id="<?php echo e($temporaryScheduleId); ?>_<?php echo e($field['name']); ?>" name="<?php echo e($field['name']); ?>" data-confirm-label="<?php echo e($field['label']); ?>" required>
+                                                                                <option value="">Select <?php echo e($field['label']); ?></option>
+                                                                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $field['options']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $option): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                                                    <option value="<?php echo e($option['value']); ?>"><?php echo e($option['label']); ?></option>
+                                                                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                                                            </select>
+                                                                        </div>
+                                                                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                                                    <div class="col-12 col-md-6">
+                                                                        <label class="form-label mb-1" for="<?php echo e($temporaryScheduleId); ?>_set_date">Set Date</label>
+                                                                        <input type="date" class="form-control" id="<?php echo e($temporaryScheduleId); ?>_set_date" name="date" data-confirm-label="Set Date" min="<?php echo e(now()->toDateString()); ?>" required>
+                                                                    </div>
+                                                                </div>
+                                                                <input type="hidden" name="Semester" value="<?php echo e($activeTerm?->semester ?? ''); ?>">
+                                                                <input type="hidden" name="School_year" value="<?php echo e($activeTerm?->school_year ?? ''); ?>">
+                                                                <div class="temporary-schedule-confirmation d-none mt-3">
+                                                                    <p class="mb-2">Review the details before adding this one-time schedule.</p>
+                                                                    <dl class="row mb-0" data-confirmation-summary></dl>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                                <button type="button" class="btn btn-outline-secondary d-none" data-confirmation-back>Back</button>
+                                                                <button type="submit" class="btn btn-primary" data-confirmation-review>Review Details</button>
+                                                                <button type="button" class="btn btn-success d-none" data-confirmation-submit>Confirm and Add</button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
                                     </div>
                                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
                                     <div class="text-center py-5">
@@ -203,6 +372,58 @@
                                         <p class="text-muted mb-0">Once your faculty schedules are assigned, they will appear here.</p>
                                     </div>
                                 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+                                <section class="schedule-period mt-4" aria-labelledby="myAttendanceHeading">
+                                    <div class="schedule-period__header d-flex align-items-center justify-content-between gap-2">
+                                        <h6 class="schedule-period__title text-uppercase fw-bold" id="myAttendanceHeading">My Attendance</h6>
+                                        <span class="schedule-count"><?php echo e($myAttendance->count()); ?> record(s)</span>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle schedule-table mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Class</th>
+                                                    <th>Faculty Name</th>
+                                                    <th>Room</th>
+                                                    <th>Time In</th>
+                                                    <th>Time Out</th>
+                                                    <th>Course</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="my-attendance-body">
+                                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__empty_1 = true; $__currentLoopData = $myAttendance; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $attendance): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                    <?php $attendanceSchedule = $attendance->schedule; ?>
+                                                    <tr>
+                                                        <td><?php echo e($attendanceSchedule?->course?->course_code ?? 'N/A'); ?></td>
+                                                        <td><?php echo e(trim(($attendanceSchedule?->user?->first_name ?? '') . ' ' . ($attendanceSchedule?->user?->last_name ?? '')) ?: 'N/A'); ?></td>
+                                                        <td><?php echo e($attendanceSchedule?->room?->room_name ?? 'N/A'); ?></td>
+                                                        <td><?php echo e($attendance->time_in ? \Illuminate\Support\Carbon::parse($attendance->time_in)->format('g:i A') : '-'); ?></td>
+                                                        <td><?php echo e($attendance->time_out ? \Illuminate\Support\Carbon::parse($attendance->time_out)->format('g:i A') : '-'); ?></td>
+                                                        <td><?php echo e($attendanceSchedule?->course?->course_name ?? 'N/A'); ?></td>
+                                                        <td>
+                                                            <?php
+                                                                $statusClass = in_array($attendance->status, ['attended', 'present'], true)
+                                                                    ? 'bg-success'
+                                                                    : (in_array($attendance->status, ['absent', 'overtime'], true)
+                                                                        ? 'bg-danger'
+                                                                        : ($attendance->status === 'ongoing' ? 'bg-primary' : 'bg-warning text-dark'));
+                                                            ?>
+                                                            <span class="badge <?php echo e($statusClass); ?>"><?php echo e(ucwords(str_replace('_', ' ', $attendance->status ?? 'waiting'))); ?></span>
+                                                        </td>
+
+                                                    </tr>
+                                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                                    <tr>
+                                                        <td colspan="7" class="text-center py-4 text-muted">No attendance records found for today.</td>
+                                                    </tr>
+                                                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                                               
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </section>
                             </div>
                         </div>
                     </div>
@@ -211,6 +432,126 @@
         </div>
     </div>
     <?php echo $__env->make('partials.notifications-modal', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const attendanceBody = document.getElementById('my-attendance-body');
+            if (!attendanceBody) return;
+
+            const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;',
+            })[character]);
+
+            const formatTime = (value) => {
+                if (!value) return '-';
+                const [hours, minutes] = value.split(':');
+                return new Date(2000, 0, 1, Number(hours), Number(minutes))
+                    .toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            };
+
+            const renderAttendance = (records) => {
+                if (!records.length) {
+                    attendanceBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No attendance records found for today.</td></tr>';
+                    return;
+                }
+
+                attendanceBody.innerHTML = records.map((record) => {
+                    const status = record.status || 'waiting';
+                    const statusClass = ['attended', 'present'].includes(status)
+                        ? 'bg-success'
+                        : (['absent', 'overtime'].includes(status)
+                            ? 'bg-danger'
+                            : (status === 'ongoing' ? 'bg-primary' : 'bg-warning text-dark'));
+
+                    return `<tr>
+                        <td>${escapeHtml(record.class)}</td>
+                        <td>${escapeHtml(record.faculty)}</td>
+                        <td>${escapeHtml(record.room)}</td>
+                        <td>${escapeHtml(formatTime(record.time_in))}</td>
+                        <td>${escapeHtml(formatTime(record.time_out))}</td>
+                        <td>${escapeHtml(record.course)}</td>
+                        <td><span class="badge ${statusClass}">${escapeHtml(status.replaceAll('_', ' ').replace(/^\\w/, (letter) => letter.toUpperCase()))}</span></td>
+                    </tr>`;
+                }).join('');
+            };
+
+            const refreshAttendance = async () => {
+                const response = await fetch('<?php echo e(route('dashboard.attendance')); ?>', {
+                    headers: { Accept: 'application/json' },
+                    cache: 'no-store',
+                });
+                if (!response.ok) return;
+
+                const data = await response.json();
+                renderAttendance(data.attendance || []);
+            };
+
+            refreshAttendance().catch((error) => console.error('Attendance refresh error:', error));
+            window.setInterval(() => refreshAttendance().catch((error) => console.error('Attendance refresh error:', error)), 2000);
+        });
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.temporary-schedule-form').forEach((form) => {
+                const fields = form.querySelector('.temporary-schedule-fields');
+                const confirmation = form.querySelector('.temporary-schedule-confirmation');
+                const summary = form.querySelector('[data-confirmation-summary]');
+                const reviewButton = form.querySelector('[data-confirmation-review]');
+                const backButton = form.querySelector('[data-confirmation-back]');
+                const confirmButton = form.querySelector('[data-confirmation-submit]');
+                const daySelect = form.querySelector('select[name="Day"]');
+                const dateInput = form.querySelector('input[name="date"]');
+
+                dateInput.addEventListener('change', () => {
+                    if (!dateInput.value) return;
+                    const selectedDate = new Date(`${dateInput.value}T00:00:00`);
+                    daySelect.value = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][selectedDate.getDay()];
+                });
+
+                form.addEventListener('submit', (event) => {
+                    if (form.dataset.confirmed === 'true') return;
+
+                    event.preventDefault();
+                    summary.replaceChildren();
+                    form.querySelectorAll('[data-confirm-label]').forEach((input) => {
+                        const value = input instanceof HTMLSelectElement
+                            ? input.selectedOptions[0]?.textContent.trim()
+                            : input.value;
+                        const label = document.createElement('dt');
+                        label.className = 'col-sm-4 text-muted';
+                        label.textContent = input.dataset.confirmLabel;
+                        const detail = document.createElement('dd');
+                        detail.className = 'col-sm-8';
+                        detail.textContent = value || 'Not set';
+                        summary.append(label, detail);
+                    });
+
+                    fields.classList.add('d-none');
+                    confirmation.classList.remove('d-none');
+                    reviewButton.classList.add('d-none');
+                    backButton.classList.remove('d-none');
+                    confirmButton.classList.remove('d-none');
+                });
+
+                backButton.addEventListener('click', () => {
+                    confirmation.classList.add('d-none');
+                    fields.classList.remove('d-none');
+                    reviewButton.classList.remove('d-none');
+                    backButton.classList.add('d-none');
+                    confirmButton.classList.add('d-none');
+                });
+
+                confirmButton.addEventListener('click', () => {
+                    form.dataset.confirmed = 'true';
+                    form.requestSubmit();
+                });
+            });
+        });
+    </script>
 </body>
 </html>
+                                            </table>
 <?php /**PATH /Volumes/shared file/4th year/capstone project/RFInsiDe/resources/views/myschedule.blade.php ENDPATH**/ ?>

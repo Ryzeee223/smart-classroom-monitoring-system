@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\room;
 use App\Models\semyr;
 use App\Models\college;
+use Illuminate\Support\Carbon;
 
 
 class schedulecontroller extends Controller
@@ -137,7 +138,9 @@ class schedulecontroller extends Controller
                 'year_level'  => $validatedData['year_level'],
                 'section'     => $validatedData['section'],
                 'day'         => $singleDay, // Saves 'Mon', 'Tue', etc.
-                'sched_Status' => $validatedData['sched_Status'],
+                'sched_Status' => 'Regular',
+                'type'         => 'permanent',
+                'status'       => 'approved',
                 'start_time'  => $validatedData['Start_time'],
                 'end_time'    => $validatedData['End_time'],
                 'Semester'    => $validatedData['Semester'],
@@ -146,6 +149,28 @@ class schedulecontroller extends Controller
         }
         return redirect()->back()->with('success', 'Schedule added successfully!');
 
+    }
+
+    public function approveTemporary($id)
+    {
+        if (!session('logged_in') || (int) session('user_role') !== 2) {
+            abort(403);
+        }
+
+        $collegeId = (int) (User::whereKey(session('user_id'))->value('college_id') ?? session('college_id') ?? 0);
+        if ($collegeId < 1) {
+            abort(403);
+        }
+
+        $schedule = Schedule::query()
+            ->where('type', 'temporary')
+            ->where('status', 'waiting')
+            ->whereHas('User', fn ($query) => $query->where('college_id', $collegeId))
+            ->findOrFail($id);
+
+        $schedule->update(['status' => 'approved']);
+
+        return back()->with('success', 'Temporary schedule approved. Attendance will be created during its scheduled time.');
     }
 
     public function softDelete($id)
@@ -187,6 +212,9 @@ class schedulecontroller extends Controller
 
             'year_level' => ['required', 'string', 'max:50'],
             'section'    => ['required', 'string', 'max:1'],
+            'type'         => ['required', 'enum:temporary,permanent', 'max:50'],
+            'status'       => ['required', 'enum:waiting,approved', 'max:50']
+
         ]);
 
         $days = array_values(array_unique((array) $validatedData['Day']));
@@ -249,5 +277,76 @@ class schedulecontroller extends Controller
         return response()->json([
             'conflict' => $hasConflict,
         ]);
+    }
+    public function storeTemporary(Request $request)
+    {
+        if (!session('logged_in') || !in_array((int) session('user_role'), [2, 3, 4, 5], true)) {
+            return redirect('/dashboard');
+        }
+
+    $userId = session('user_id');
+        if (!$userId || !User::whereKey($userId)->exists()) {
+            return redirect('/');
+        }
+
+        $activeTerm = \App\Models\Report::activeTerm();
+        if (!$activeTerm) {
+            return back()->withErrors(['term' => 'There is no active semester and school year.'])->withInput();
+        }
+
+        $validatedData = $request->validate([
+            'program_id' => ['required', 'exists:programs,id'],
+            'Course' => ['required', 'exists:courses,id'],
+            'Room' => ['required', 'exists:room,id'],
+            'year_level' => ['required', 'in:1,2,3,4'],
+            'section' => ['required', 'in:A,B,C,D,E,F,G,H,I,J'],
+            'Day' => ['required', 'in:Mon,Tue,Wed,Thu,Fri,Sat,Sun'],
+            'Start_time' => ['required', 'date_format:H:i:s'],
+            'End_time' => ['required', 'date_format:H:i:s', 'after:Start_time'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+        ]);
+
+        $temporaryDate = Carbon::parse($validatedData['date']);
+        $day = $temporaryDate->format('D');
+        if ($day !== $validatedData['Day']) {
+            return back()->withErrors(['Day' => 'The selected day must match the temporary schedule date.'])->withInput();
+        }
+
+        $roomConflict = Schedule::query()
+            ->where('room_id', $validatedData['Room'])
+            ->where('Semester', $activeTerm->semester)
+            ->where('School_year', $activeTerm->school_year)
+            ->where(function ($query) use ($day, $temporaryDate) {
+                $query->where(function ($regularSchedule) use ($day) {
+                    $regularSchedule->whereNull('temporary_date')->where('day', $day);
+                })->orWhere('temporary_date', $temporaryDate->toDateString());
+            })
+            ->where('start_time', '<', $validatedData['End_time'])
+            ->where('end_time', '>', $validatedData['Start_time'])
+            ->exists();
+
+        if ($roomConflict) {
+            return back()->withErrors(['Room' => 'This room is already booked during that time.'])->withInput();
+        }
+
+        Schedule::create([
+            'user_id' => $userId,
+            'program_id' => $validatedData['program_id'],
+            'course_id' => $validatedData['Course'],
+            'room_id' => $validatedData['Room'],
+            'year_level' => $validatedData['year_level'],
+            'section' => $validatedData['section'],
+            'day' => $day,
+            'sched_Status' => 'Temporary',
+            'start_time' => $validatedData['Start_time'],
+            'end_time' => $validatedData['End_time'],
+            'Semester' => $activeTerm->semester,
+            'School_year' => $activeTerm->school_year,
+            'type' => 'temporary',
+            'status' => 'waiting',
+            'temporary_date' => $temporaryDate->toDateString(),
+        ]);
+
+        return back()->with('success', 'Temporary schedule added successfully.');
     }
 }

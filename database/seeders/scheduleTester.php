@@ -32,7 +32,10 @@ class scheduleTester extends Seeder
             'sched_Status' => 'Regular',
             'day' => $now->format('l'),
             'start_time' => $timenow, 
-            'end_time' => $endtime,   
+            'end_time' => $endtime,
+            'type' => 'temporary',   
+            'status' => 'approved',
+            'temporary_date' => $now, // Set to null for regular schedules
         ]);
 
     }

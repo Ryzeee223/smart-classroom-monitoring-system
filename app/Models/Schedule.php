@@ -29,6 +29,9 @@ class Schedule extends Model
         
         'Semester',
         'School_year',
+        'type',
+        'status',
+        'temporary_date',
     ];
 
 public function User()
