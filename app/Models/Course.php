@@ -16,8 +16,30 @@ class Course extends Model
         'college_id',
         'course_code',
         'course_name',
-        'units'
+        'lecture_units',
+        'lab_units',
+        'units',
     ];
+
+    protected $casts = [
+        'lecture_units' => 'integer',
+        'lab_units' => 'integer',
+        'units' => 'integer',
+    ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Course $course) {
+            if ($course->lecture_units !== null && $course->lab_units !== null) {
+                $course->units = (int) $course->lecture_units + (int) $course->lab_units;
+            }
+        });
+    }
+
+    public function getFteUnitsAttribute(): int
+    {
+        return (int) ($this->units ?? 0);
+    }
 
     public function course()
     {

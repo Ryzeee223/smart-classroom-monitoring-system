@@ -62,7 +62,7 @@ class ReportController extends Controller
                         $schedule->School_year,
                     ]));
 
-                    return (int) $courseAssignments->sum(fn ($schedule) => $schedule->course?->units ?? 0);
+                    return (int) $courseAssignments->sum(fn ($schedule) => $schedule->course?->fte_units ?? 0);
                 });
         }
 

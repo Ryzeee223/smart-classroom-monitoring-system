@@ -145,7 +145,7 @@ class schedulecontroller extends Controller
                 'end_time'    => $validatedData['End_time'],
                 'Semester'    => $validatedData['Semester'],
                 'School_year' => $validatedData['School_year'],
-                'units'       => $course->units
+                'units'       => $course->fte_units
             ]);
         }
         return redirect()->back()->with('success', 'Schedule added successfully!');
@@ -241,7 +241,7 @@ class schedulecontroller extends Controller
                 'start_time' => $validatedData['Start_time'],
                 'end_time' => $validatedData['End_time'],
                 'Semester' => $validatedData['Semester'],
-                'units' => $course->units,
+                'units' => $course->fte_units,
                 'School_year' => $validatedData['School_year'],
             ]);
         }
@@ -341,7 +341,7 @@ class schedulecontroller extends Controller
             'year_level' => $validatedData['year_level'],
             'section' => $validatedData['section'],
             'day' => $day,
-            'units' => $course->units,
+            'units' => $course->fte_units,
             'sched_Status' => 'Temporary',
             'start_time' => $validatedData['Start_time'],
             'end_time' => $validatedData['End_time'],

@@ -91,6 +91,8 @@ class InitAcc extends Seeder
             'college_id' => 2,
             'course_code' => 'IT101',
             'course_name' => 'Introduction to Programming',
+            'lecture_units' => 2,
+            'lab_units' => 1,
             'units' => '2'
         ]);
 

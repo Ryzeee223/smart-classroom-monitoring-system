@@ -428,6 +428,131 @@
                         </div>
                     </div>
                 </div>
+
+                
+            <div class="row justify-content-center mt-5">
+                <div class="col-12 col-xxl-10">
+                    <div class="card justify-content-center shadow-lg">
+                        <div class="card-header justify-content-center align-items-center d-flex flex-column gap-2">
+                            <h4 class="mb-0">Individual Faculty Load (IFL)</h4>
+                            <div class="text-muted">
+                                <?php echo e($activeTerm?->semester ?? 'No active semester'); ?>
+
+                                &middot;
+                                <?php echo e($activeTerm?->school_year ?? 'No active school year'); ?>
+
+                            </div>
+                        </div>
+                        <div class="card-body d-flex flex-column gap-3">
+                            <div class="row g-3">
+                                <div class="col-12 col-md-6 col-lg-4">
+                                    <div class="h-100 rounded border p-3">
+                                        <div class="small text-muted">Academic Rank</div>
+                                        <div class="fw-semibold"><?php echo e($current_user->Academic_rank ?: 'Not recorded'); ?></div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6 col-lg-4">
+                                    <div class="h-100 rounded border p-3">
+                                        <div class="small text-muted">Educational Attainment</div>
+                                        <div class="fw-semibold"><?php echo e($current_user->educational_attainment ?: 'Not recorded'); ?></div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6 col-lg-4">
+                                    <div class="h-100 rounded border p-3">
+                                        <div class="small text-muted">Scholarship</div>
+                                        <div class="fw-semibold"><?php echo e($current_user->scholarship ?: 'Not recorded'); ?></div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6 col-lg-4">
+                                    <div class="h-100 rounded border p-3">
+                                        <div class="small text-muted">Advisory Class</div>
+                                        <div class="fw-semibold"><?php echo e($current_user->Advisory_class ?: 'Not assigned'); ?></div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6 col-lg-4">
+                                    <div class="h-100 rounded border p-3">
+                                        <div class="small text-muted">No. of Advisees</div>
+                                        <div class="fw-semibold"><?php echo e($current_user->class_count ?? 'Not recorded'); ?></div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6 col-lg-4">
+                                    <div class="h-100 rounded border p-3">
+                                        <div class="small text-muted">Total Teaching Load</div>
+                                        <div class="fw-semibold"><?php echo e($iflTotalUnits); ?> units</div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6 col-lg-4">
+                                    <div class="h-100 rounded border p-3">
+                                        <div class="small text-muted">Overload (above 18 units)</div>
+                                        <div class="fw-semibold"><?php echo e($iflOverloadUnits); ?> units</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th rowspan="2">Level</th>
+                                            <th rowspan="2">Course Code</th>
+                                            <th rowspan="2">Course Name</th>
+                                            <th rowspan="2">Lecture Units</th>
+                                            <th rowspan="2">Lab Units</th>
+                                            <th rowspan="2">FTE Units</th>
+                                            <th colspan="3" class="text-center">Schedule</th>
+                                            <th rowspan="2">Program and Year</th>
+                                            <th rowspan="2">No. of Students</th>
+                                        </tr>
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Day</th>
+                                            <th>Room</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__empty_1 = true; $__currentLoopData = $iflAssignments; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $assignment): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $assignment['meetings']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $meeting): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                <tr>
+                                                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($loop->first): ?>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>">Undergraduate Studies</td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->course_code ?? 'Course unavailable'); ?></td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->course_name ?? 'Not recorded'); ?></td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->lecture_units ?? 'Not recorded'); ?></td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->lab_units ?? 'Not recorded'); ?></td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['units']); ?></td>
+                                                    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                                                    <td><?php echo e($meeting['time']); ?></td>
+                                                    <td><?php echo e($meeting['day']); ?></td>
+                                                    <td><?php echo e($meeting['room']); ?></td>
+                                                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($loop->first): ?>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>">
+                                                            <?php echo e($assignment['program']?->program_abbr ?? 'Not assigned'); ?> -
+                                                            Year <?php echo e($assignment['year_level']); ?>, Section <?php echo e($assignment['section']); ?>
+
+                                                        </td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>">Not recorded</td>
+                                                    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                                                </tr>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                            <tr>
+                                                <td colspan="11" class="text-center text-muted py-4">
+                                                    No teaching assignments found for the active semester.
+                                                </td>
+                                            </tr>
+                                        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-end">
+                                <strong>Total: <?php echo e($iflTotalUnits); ?> units</strong>
+                            </div>
+                        </div>
+                    </div>
+
+
+                </div>
+            </div>
             </div>
         </div>
     </div>

@@ -268,6 +268,54 @@ Route::get('/myschedule', function () {
     $todayFull = $today->format('l');
     $todayShort = $today->format('D');
     $activeTerm = Report::activeTerm();
+    $iflAssignments = collect();
+
+    if ($activeTerm) {
+        $iflSchedules = \App\Models\Schedule::with(['course', 'programs', 'room'])
+            ->where('user_id', $user_id)
+            ->where('Semester', $activeTerm->semester)
+            ->where('School_year', $activeTerm->school_year)
+            ->where('type', 'permanent')
+            ->orderBy('start_time')
+            ->get();
+
+        $iflAssignments = $iflSchedules
+            ->groupBy(fn ($schedule) => implode('|', [
+                $schedule->course_id,
+                $schedule->program_id,
+                $schedule->year_level,
+                $schedule->section,
+            ]))
+            ->map(function ($classSchedules) {
+                $schedule = $classSchedules->first();
+
+                return [
+                    'course' => $schedule->course,
+                    'program' => $schedule->programs,
+                    'year_level' => $schedule->year_level,
+                    'section' => $schedule->section,
+                    'meetings' => $classSchedules->map(function ($meeting) {
+                        $time = $meeting->start_time && $meeting->end_time
+                            ? \Illuminate\Support\Carbon::parse($meeting->start_time)->format('g:i A')
+                                . ' - '
+                                . \Illuminate\Support\Carbon::parse($meeting->end_time)->format('g:i A')
+                            : 'Time not set';
+
+                        return [
+                            'time' => $time,
+                            'day' => $meeting->day ?? 'Day not set',
+                            'room' => $meeting->room?->room_name ?? 'Not recorded',
+                        ];
+                    })->unique(fn ($meeting) => implode('|', $meeting))->values(),
+                    'units' => (int) ($schedule->course?->fte_units ?? $schedule->units ?? 0),
+                ];
+            })
+            ->values();
+    }
+
+    $iflTotalUnits = (int) $iflAssignments->sum('units');
+    $iflOverloadUnits = max($iflTotalUnits - 18, 0);
+
     $myAttendance = Report::with(['schedule.user', 'schedule.course', 'schedule.room'])
         ->whereDate('attendance_date', $today->toDateString())
         ->where('user_id', $user_id)
@@ -290,7 +338,19 @@ Route::get('/myschedule', function () {
         ->sortBy(fn ($attendance) => $attendance->schedule?->start_time ?? '23:59:59')
         ->values();
 
-    return view('myschedule', compact('current_user', 'schedules', 'programs', 'courses', 'rooms', 'terms', 'activeTerm', 'myAttendance'));
+    return view('myschedule', compact(
+        'current_user',
+        'schedules',
+        'programs',
+        'courses',
+        'rooms',
+        'terms',
+        'activeTerm',
+        'myAttendance',
+        'iflAssignments',
+        'iflTotalUnits',
+        'iflOverloadUnits'
+    ));
 })->name('myschedule');
 
 

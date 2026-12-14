@@ -35,9 +35,18 @@ class CourseController extends Controller
         $request->validate([
             'college_id' => 'required|integer|exists:college,id',
             'course_code' => 'required|string|max:100|unique:courses,course_code',
-            'units' => 'required|integer|min:1|max:10',
+            'lecture_units' => ['required', 'integer', 'min:0'],
+            'lab_units' => ['required', 'integer', 'min:0'],
             'course_name' => 'required|string|max:150|unique:courses,course_name',
         ]);
+
+        $lectureUnits = (int) $request->input('lecture_units');
+        $labUnits = (int) $request->input('lab_units');
+        if ($lectureUnits + $labUnits < 1) {
+            return back()->withErrors([
+                'lecture_units' => 'Lecture and lab units must total at least 1 FTE unit.',
+            ])->withInput();
+        }
 
         $collegeId = (int) $request->input('college_id');
 
@@ -53,7 +62,8 @@ class CourseController extends Controller
             'college_id' => $collegeId,
             'course_code' => $request->course_code,
             'course_name' => $request->course_name,
-            'units' => $request->units,
+            'lecture_units' => $lectureUnits,
+            'lab_units' => $labUnits,
         ]);
 
         return redirect()->route('course')->with('success', 'Course created successfully.');
@@ -74,10 +84,11 @@ class CourseController extends Controller
             return redirect('/');
         }
 
-        $request->validate([
+        $validatedData = $request->validate([
             'college_id' => 'required|integer|exists:college,id',
             'course_code' => 'required|string|max:100|unique:courses,course_code,' . $id,
-            'units'=> 'required|integer|max:30',
+            'lecture_units' => ['nullable', 'integer', 'min:0', 'required_with:lab_units'],
+            'lab_units' => ['nullable', 'integer', 'min:0', 'required_with:lecture_units'],
             'course_name' => 'required|string|max:150',
             'description' => 'nullable|string',
         ]);
@@ -94,13 +105,27 @@ class CourseController extends Controller
             }
         }
 
-        $course->update([
+        $courseData = [
             'college_id' => $collegeId,
-            'course_code' => $request->course_code,
-            'course_name' => $request->course_name,
-            'units' => $request->units,
+            'course_code' => $validatedData['course_code'],
+            'course_name' => $validatedData['course_name'],
             'description' => $request->description ?? '',
-        ]);
+        ];
+
+        if ($request->filled('lecture_units') || $request->filled('lab_units')) {
+            $lectureUnits = (int) $validatedData['lecture_units'];
+            $labUnits = (int) $validatedData['lab_units'];
+            if ($lectureUnits + $labUnits < 1) {
+                return back()->withErrors([
+                    'lecture_units' => 'Lecture and lab units must total at least 1 FTE unit.',
+                ])->withInput();
+            }
+
+            $courseData['lecture_units'] = $lectureUnits;
+            $courseData['lab_units'] = $labUnits;
+        }
+
+        $course->update($courseData);
 
         return redirect()->route('course')->with('success', 'Course updated successfully!');
     }
