@@ -7,6 +7,7 @@ use App\Models\Schedule;
 use App\Models\semyr;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Programs;
+use App\Models\ProgramClass;
 use App\Models\college;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Carbon;
@@ -38,10 +39,16 @@ class AdminController extends Controller
         $faculty_users = $faculty_usersQuery->get();
 
         $programs = Programs::query()->from('programs')->get();
+        $advisoryClasses = ProgramClass::with('program')
+            ->whereHas('program')
+            ->orderBy('program_id')
+            ->orderBy('year_level')
+            ->orderBy('section')
+            ->get();
 
         $colleges = \App\Models\college::query()->select(['id','college_name','abbreviation','description'])->get();
 
-        return view('users', compact('account_users', 'faculty_users', 'programs', 'colleges'));
+        return view('users', compact('account_users', 'faculty_users', 'programs', 'colleges', 'advisoryClasses'));
     }
 
 

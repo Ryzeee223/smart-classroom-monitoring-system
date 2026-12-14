@@ -454,11 +454,6 @@ body {
                                         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                     </div>
 
-                                    <div class="col-md-6">
-                                        <label for="role_<?php echo e($user->id); ?>" class="form-label">Advisory Class</label>
-                                        <input type="text" id="role_<?php echo e($user->id); ?>" class="form-control">
-                                    </div>
-
                                     <div class="col-md-12">
                                         <label for="acc_status_<?php echo e($user->id); ?>" class="form-label">Status</label>
                                         <select id="acc_status_<?php echo e($user->id); ?>" name="acc_status" class="form-select">
@@ -484,18 +479,49 @@ body {
                                         <label for="educational_attainment_<?php echo e($user->id); ?>" class="form-label">Educational Attainment</label>
                                         <input id="educational_attainment_<?php echo e($user->id); ?>" type="text" class="form-control" name="educational_attainment" value="<?php echo e(old('educational_attainment', $user->educational_attainment)); ?>">
                                     </div>
-                                    <div class="col-md-8">
-                                        <label for="Advisory_class_<?php echo e($user->id); ?>" class="form-label">Advisory Class</label>
-                                        <input id="Advisory_class_<?php echo e($user->id); ?>" type="text" class="form-control" name="Advisory_class" value="<?php echo e($user->Advisory_class); ?>">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label for="class_count_<?php echo e($user->id); ?>" class="form-label">Advisory Count</label>
-                                        <input id="class_count_<?php echo e($user->id); ?>" type="number" class="form-control" name="class_count" value="<?php echo e($user->class_count); ?>">
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <label for="advisee_count_<?php echo e($user->id); ?>" class="form-label">No. of Advisees</label>
-                                        <input id="advisee_count_<?php echo e($user->id); ?>" type="number" class="form-control" name="advisee_count" value="<?php echo e($user->advisee_count); ?>">
+                                    <div class="col-12">
+                                        <?php
+                                            $storedAdvisoryClassCodes = [
+                                                1 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class)),
+                                                2 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_2)),
+                                                3 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_3)),
+                                            ];
+                                            $advisoryClassesForUser = ($advisoryClasses ?? collect())->filter(
+                                                fn ($advisoryClass) => (int) ($advisoryClass->program?->college_id ?? 0) === (int) $user->college_id
+                                            );
+                                        ?>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = [
+                                            1 => ['input' => 'advisory_class_id_1', 'label' => 'Advisory Class 1'],
+                                            2 => ['input' => 'advisory_class_id_2', 'label' => 'Advisory Class 2'],
+                                            3 => ['input' => 'advisory_class_id_3', 'label' => 'Advisory Class 3'],
+                                        ]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $slot => $advisoryField): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                            <?php
+                                                $inputId = $advisoryField['input'] . '_' . $user->id;
+                                                $hasOldSelection = session()->hasOldInput($advisoryField['input']);
+                                                $oldSelection = old($advisoryField['input']);
+                                            ?>
+                                            <div class="mb-2">
+                                                <label for="<?php echo e($inputId); ?>" class="form-label"><?php echo e($advisoryField['label']); ?></label>
+                                                <select id="<?php echo e($inputId); ?>" name="<?php echo e($advisoryField['input']); ?>" class="form-select">
+                                                    <option value="" <?php if($hasOldSelection ? $oldSelection === null : $storedAdvisoryClassCodes[$slot] === ''): echo 'selected'; endif; ?>>No advisory class</option>
+                                                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $advisoryClassesForUser; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $advisoryClass): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                        <?php
+                                                            $advisoryClassCode = strtoupper(
+                                                                $advisoryClass->program->program_abbr
+                                                                . $advisoryClass->year_level
+                                                                . $advisoryClass->section
+                                                            );
+                                                            $isSelected = $hasOldSelection
+                                                                ? (string) $oldSelection === (string) $advisoryClass->id
+                                                                : $storedAdvisoryClassCodes[$slot] === $advisoryClassCode;
+                                                        ?>
+                                                        <option value="<?php echo e($advisoryClass->id); ?>" <?php if($isSelected): echo 'selected'; endif; ?>>
+                                                            <?php echo e($advisoryClassCode); ?> - <?php echo e($advisoryClass->class_count); ?> students
+                                                        </option>
+                                                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                                </select>
+                                            </div>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
                                     </div>
                                     <div class="col-md-6">
                                         <label for="scholarship_<?php echo e($user->id); ?>" class="form-label">Scholarship</label>

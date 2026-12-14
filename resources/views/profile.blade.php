@@ -91,7 +91,7 @@
                                     <div class="text-muted row justify-content-end mx-3">
                                         <div><strong>Academic Rank:</strong> {{ $user->Academic_rank ?? 'Not Assigned' }}</div>
                                         <div><strong>Educational Attainment:</strong>{{$user->educational_attainment ?? "Not Assigned"}}</div>
-                                        <div><strong>Advisor Class:</strong>{{ $user->Advisory_class ?? "Not Assigned"}}</div>
+                                        <div><strong>Advisor Classes:</strong> {{ collect([$user->Advisory_class, $user->Advisory_class_2, $user->Advisory_class_3])->filter()->implode(', ') ?: 'Not Assigned' }}</div>
                                         <div><strong>No. of Advisees:</strong>{{$user->class_count ?? "Not Assigned"}}</div>
                                         <div><strong>Scholarship:</strong>{{$user->scholarship ?? "Not Assigned"}}</div>
                                     </div>

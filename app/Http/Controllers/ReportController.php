@@ -46,14 +46,16 @@ class ReportController extends Controller
                 ->get();
 
             $facultyLoads = Schedule::query()
-                ->with('course:id,units')
+                ->with('room:id,room_type')
                 ->whereIn('user_id', $facultyMembers->pluck('id'))
                 ->where('Semester', $currentSemester)
                 ->where('School_year', $currentSchoolYear)
+                ->where('type', 'permanent')
+                ->where('status', 'approved')
                 ->get()
                 ->groupBy('user_id')
-                ->map(function ($facultySchedules) {
-                    $courseAssignments = $facultySchedules->unique(fn ($schedule) => implode('|', [
+                ->map(function ($facultySchedules, $facultyId) use ($facultyMembers) {
+                    $courseAssignments = $facultySchedules->groupBy(fn ($schedule) => implode('|', [
                         $schedule->course_id,
                         $schedule->program_id,
                         $schedule->year_level,
@@ -62,7 +64,12 @@ class ReportController extends Controller
                         $schedule->School_year,
                     ]));
 
-                    return (int) $courseAssignments->sum(fn ($schedule) => $schedule->course?->fte_units ?? 0);
+                    $courseFte = $courseAssignments->sum(
+                        fn ($assignmentSchedules) => \App\Support\FacultyFteCalculator::forSchedules($assignmentSchedules)['subject_fte']
+                    );
+                    $equivalentLoadCredits = (float) ($facultyMembers->firstWhere('id', $facultyId)?->equivalent_load_credits ?? 0);
+
+                    return round($courseFte + $equivalentLoadCredits, 2);
                 });
         }
 
@@ -133,9 +140,38 @@ class ReportController extends Controller
             ];
         })->sortBy(fn ($item) => $item['start_datetime']?->timestamp ?? PHP_INT_MAX)->values();
 
-        if ($isDean) {
+        if ($isDean && $currentUser?->college_id) {
             $rooms = room::query()
-                ->with(['building', 'schedules:id,room_id,day,start_time,end_time'])
+                ->with([
+                    'building',
+                    'schedules' => fn ($query) => $query
+                        ->select([
+                            'id',
+                            'room_id',
+                            'user_id',
+                            'course_id',
+                            'program_id',
+                            'year_level',
+                            'section',
+                            'day',
+                            'start_time',
+                            'end_time',
+                            'Semester',
+                            'School_year',
+                            'type',
+                            'status',
+                            'temporary_date',
+                        ])
+                        ->with([
+                            'User:id,first_name,middle_name,last_name,role,college_id',
+                            'course:id,course_code,course_name',
+                            'programs:id,program_abbr',
+                        ])
+                        ->orderBy('School_year')
+                        ->orderBy('Semester')
+                        ->orderBy('day')
+                        ->orderBy('start_time'),
+                ])
                 ->get();
 
             $dayStartMinutes = 7 * 60;
@@ -145,7 +181,12 @@ class ReportController extends Controller
             $rooms->each(function (room $room) use ($dayStartMinutes, $dayEndMinutes, $availableMinutesPerWeek): void {
                 $scheduledMinutes = 0;
 
-                foreach ($room->schedules->groupBy(fn ($schedule) => substr(strtolower(trim((string) $schedule->day)), 0, 3)) as $daySchedules) {
+                $approvedPermanentSchedules = $room->schedules->filter(
+                    fn ($schedule) => strtolower(trim((string) $schedule->type)) === 'permanent'
+                        && strtolower(trim((string) $schedule->status)) === 'approved'
+                );
+
+                foreach ($approvedPermanentSchedules->groupBy(fn ($schedule) => substr(strtolower(trim((string) $schedule->day)), 0, 3)) as $daySchedules) {
                     $intervals = $daySchedules->map(function ($schedule) use ($dayStartMinutes, $dayEndMinutes): ?array {
                         $start = Carbon::parse($schedule->start_time);
                         $end = Carbon::parse($schedule->end_time);
@@ -181,6 +222,15 @@ class ReportController extends Controller
                     round(($scheduledMinutes / $availableMinutesPerWeek) * 100, 1)
                 );
                 $room->setAttribute('scheduled_hours_per_week', round($scheduledMinutes / 60, 1));
+            });
+
+            $rooms->each(function (room $room) use ($collegeId): void {
+                $room->setRelation(
+                    'displaySchedules',
+                    $room->schedules
+                        ->filter(fn ($schedule) => (int) ($schedule->User?->college_id ?? 0) === $collegeId)
+                        ->values()
+                );
             });
         }
 
@@ -299,7 +349,11 @@ class ReportController extends Controller
         $user = \App\Models\users::find(session('user_id'));
         $AcademicRank = $user?->Academic_rank ?? 'N/A';
         $EducationalAttainment = $user?->educational_attainment ?? 'N/A';
-        $AdvisoryClass = $user?->Advisory_class ?? 'N/A';
+        $AdvisoryClass = collect([
+            $user?->Advisory_class,
+            $user?->Advisory_class_2,
+            $user?->Advisory_class_3,
+        ])->filter()->implode(', ') ?: 'N/A';
         $Scholarship = $user?->scholarship ?? 'N/A';
 
         $unitscount = Schedule::where('user_id', $user?->id)->sum('units');

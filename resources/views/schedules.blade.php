@@ -341,11 +341,20 @@ while ($startTime <= $endTimeLimit) {
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label class="form-label" for="scheduleProgram">Program</label>
-                                        <select class="form-select" name="program_id" id="scheduleProgram" required>
-                                            <option value="">Select Program</option>
-                                            @foreach($programs as $program)
-                                                <option value="{{ $program->id }}">{{ $program->program_abbr }}</option>
+                                        <label class="form-label" for="scheduleProgramClass">Course, Year and Section</label>
+                                        <select class="form-select" name="program_class_id" id="scheduleProgramClass" required>
+                                            <option value="">Select Course, Year and Section</option>
+                                            @foreach($programClasses as $programClass)
+                                                @php
+                                                    $programClassLabel = strtoupper(
+                                                        $programClass->program->program_abbr
+                                                        . $programClass->year_level
+                                                        . $programClass->section
+                                                    );
+                                                @endphp
+                                                <option value="{{ $programClass->id }}" @selected((string) old('program_class_id') === (string) $programClass->id)>
+                                                    {{ $programClassLabel }} - {{ $programClass->class_count }}
+                                                </option>
                                             @endforeach
                                         </select>
                                     </div>
@@ -355,30 +364,19 @@ while ($startTime <= $endTimeLimit) {
                                         <select class="form-select" name="Course" id="scheduleCourse" required>
                                             <option value="">Select Subject</option>
                                             @foreach($courses as $course)
-                                                <option value="{{ $course->id }}">({{ $course->course_code }}) {{ $course->course_name }} - FTE Units: {{ $course->fte_units }}</option>
+                                                <option value="{{ $course->id }}">({{ $course->course_code }}) {{ $course->course_name }} - Units: {{ $course->fte_units }}</option>
                                             @endforeach
                                         </select>
                                     </div>
 
-                                    <div class="col-sm-6 col-lg-3">
-                                        <label class="form-label" for="scheduleYear">Year Level</label>
-                                        <select class="form-select" name="year_level" id="scheduleYear" required>
-                                            <option value="">Year</option>
-                                            <option value="1">1st</option>
-                                            <option value="2">2nd</option>
-                                            <option value="3">3rd</option>
-                                            <option value="4">4th</option>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="scheduleInstructionType">Instruction Type</label>
+                                        <select class="form-select" name="instruction_type" id="scheduleInstructionType" required>
+                                            <option value="">Select Instruction Type</option>
+                                            <option value="lecture" @selected(old('instruction_type') === 'lecture')>Lecture</option>
+                                            <option value="laboratory" @selected(old('instruction_type') === 'laboratory')>Laboratory</option>
                                         </select>
-                                    </div>
-
-                                    <div class="col-sm-6 col-lg-3">
-                                        <label class="form-label" for="scheduleSection">Section</label>
-                                        <select class="form-select" name="section" id="scheduleSection" required>
-                                            <option value="">Section</option>
-                                            @foreach(['A','B','C','D','E','F','G','H','I','J'] as $section)
-                                                <option value="{{ $section }}">{{ $section }}</option>
-                                            @endforeach
-                                        </select>
+                                        <div class="form-text">This identifies the class activity and is independent of the room type.</div>
                                     </div>
 
                                     <div class="col-md-6">
@@ -465,11 +463,11 @@ while ($startTime <= $endTimeLimit) {
                                                     <dd class="col-sm-8" id="confirmSchoolYear">-</dd>
                                                     <dt class="col-sm-4">Faculty</dt>
                                                     <dd class="col-sm-8" id="confirmFaculty">-</dd>
-                                                    <dt class="col-sm-4">Program</dt>
-                                                    <dd class="col-sm-8" id="confirmProgram">-</dd>
                                                     <dt class="col-sm-4">Course</dt>
                                                     <dd class="col-sm-8" id="confirmCourse">-</dd>
-                                                    <dt class="col-sm-4">Year / Section</dt>
+                                                    <dt class="col-sm-4">Instruction Type</dt>
+                                                    <dd class="col-sm-8" id="confirmInstructionType">-</dd>
+                                                    <dt class="col-sm-4">Year and Section</dt>
                                                     <dd class="col-sm-8" id="confirmYearSection">-</dd>
                                                     <dt class="col-sm-4">Room</dt>
                                                     <dd class="col-sm-8" id="confirmRoom">-</dd>
@@ -590,9 +588,9 @@ while ($startTime <= $endTimeLimit) {
                                             document.getElementById('confirmSemester').textContent = form.querySelector('input[name="Semester"]')?.value || 'Current Semester';
                                             document.getElementById('confirmSchoolYear').textContent = form.querySelector('input[name="School_year"]')?.value || 'Current School Year';
                                             document.getElementById('confirmFaculty').textContent = selectedText('select[name="user_id"]');
-                                            document.getElementById('confirmProgram').textContent = selectedText('select[name="program_id"]');
                                             document.getElementById('confirmCourse').textContent = selectedText('select[name="Course"]');
-                                            document.getElementById('confirmYearSection').textContent = `${selectedText('select[name="year_level"]')} / ${selectedText('select[name="section"]')}`;
+                                            document.getElementById('confirmInstructionType').textContent = selectedText('select[name="instruction_type"]');
+                                            document.getElementById('confirmYearSection').textContent = selectedText('select[name="program_class_id"]');
                                             document.getElementById('confirmRoom').textContent = selectedText('select[name="Room"]');
                                             document.getElementById('confirmDays').textContent = getSelectedDays().join(', ') || 'Not selected';
                                             document.getElementById('confirmTime').textContent = `${selectedText('select[name="Start_time"]')} - ${selectedText('select[name="End_time"]')}`;
@@ -783,9 +781,17 @@ while ($startTime <= $endTimeLimit) {
                                                                     $editStartTime = $editStartTime ? \Illuminate\Support\Carbon::parse($editStartTime)->format('H:i:s') : '';
                                                                     $editEndTime = $editEndTime ? \Illuminate\Support\Carbon::parse($editEndTime)->format('H:i:s') : '';
                                                                     $editDay = $schedule->day ?? ($schedule->Day ?? '');
+                                                                    $editInstructionType = $schedule->instruction_type;
+                                                                    if (!$editInstructionType) {
+                                                                        $editInstructionType = strtolower(trim((string) $schedule->room?->room_type)) === 'lab'
+                                                                            ? 'laboratory'
+                                                                            : 'lecture';
+                                                                    }
                                                                 @endphp
                                                                 <input type="hidden" name="Semester" value="{{ $schedule->Semester ?? '' }}">
                                                                 <input type="hidden" name="School_year" value="{{ $schedule->School_year ?? '' }}">
+                                                                <input type="hidden" name="type" value="{{ $schedule->type }}">
+                                                                <input type="hidden" name="status" value="{{ $schedule->status }}">
 
                                                                 <div class="modal-body text-start">
                                                                     <div class="row">
@@ -813,6 +819,17 @@ while ($startTime <= $endTimeLimit) {
                                                                                     </option>
                                                                                 @endforeach
                                                                             </select>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div class="row">
+                                                                        <div class="col-md-12 mb-3">
+                                                                            <label class="form-label" for="editInstructionType{{ $schedule->id }}">Instruction Type</label>
+                                                                            <select class="form-select" id="editInstructionType{{ $schedule->id }}" name="instruction_type" required>
+                                                                                <option value="lecture" @selected($editInstructionType === 'lecture')>Lecture</option>
+                                                                                <option value="laboratory" @selected($editInstructionType === 'laboratory')>Laboratory</option>
+                                                                            </select>
+                                                                            <div class="form-text">This identifies the class activity and is independent of the room type.</div>
                                                                         </div>
                                                                     </div>
 

@@ -24,6 +24,7 @@ protected $table = 'users';
         'Academic_rank',
         'educational_attainment',
         'scholarship',
+        'equivalent_load_credits',
         'employee_ID',
         'role',
         'email',

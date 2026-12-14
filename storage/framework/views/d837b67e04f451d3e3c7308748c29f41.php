@@ -91,7 +91,7 @@
                                     <div class="text-muted row justify-content-end mx-3">
                                         <div><strong>Academic Rank:</strong> <?php echo e($user->Academic_rank ?? 'Not Assigned'); ?></div>
                                         <div><strong>Educational Attainment:</strong><?php echo e($user->educational_attainment ?? "Not Assigned"); ?></div>
-                                        <div><strong>Advisor Class:</strong><?php echo e($user->Advisory_class ?? "Not Assigned"); ?></div>
+                                        <div><strong>Advisor Classes:</strong> <?php echo e(collect([$user->Advisory_class, $user->Advisory_class_2, $user->Advisory_class_3])->filter()->implode(', ') ?: 'Not Assigned'); ?></div>
                                         <div><strong>No. of Advisees:</strong><?php echo e($user->class_count ?? "Not Assigned"); ?></div>
                                         <div><strong>Scholarship:</strong><?php echo e($user->scholarship ?? "Not Assigned"); ?></div>
                                     </div>

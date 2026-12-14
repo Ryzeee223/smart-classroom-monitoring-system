@@ -23,4 +23,9 @@ class Programs extends Model
     {
         return $this->hasMany(Programs::class);
     }
+
+    public function classAssignments()
+    {
+        return $this->hasMany(ProgramClass::class, 'program_id');
+    }
 }

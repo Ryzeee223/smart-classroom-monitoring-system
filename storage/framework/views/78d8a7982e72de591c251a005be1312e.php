@@ -176,7 +176,7 @@
                 <div class="card rooms-card shadow">
                     <div class="card-header">
                         <h2 class="h5 mb-1">Room Utilization</h2>
-                        <p class="text-muted mb-0">Scheduled time from 07:00 to 6:30, across all seven days</p>
+                        <p class="text-muted mb-0">Approved permanent schedule time from 07:00 to 6:30, across all seven days</p>
                     </div>
 
                     <div class="card-body">
@@ -184,8 +184,18 @@
                             <div class="room-utilization-item mb-3">
                             <div class="room-utilization-label d-flex justify-content-between align-items-baseline gap-2 mb-1">
                                     <span class="fw-semibold">
-                                        <?php echo e($room->room_name); ?>
+                                        <button
+                                            type="button"
+                                            class="btn btn-link p-0 text-decoration-none text-body fw-semibold"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#roomSchedules<?php echo e($room->id); ?>"
+                                            aria-expanded="false"
+                                            aria-controls="roomSchedules<?php echo e($room->id); ?>"
+                                            aria-label="Show schedules for <?php echo e($room->room_name); ?>"
+                                        >
+                                            <?php echo e($room->room_name); ?>
 
+                                        </button>
                                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($room->building?->bldg_abbr): ?>
                                             <span class="text-muted fw-normal">(<?php echo e($room->building->bldg_abbr); ?>)</span>
                                         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
@@ -195,18 +205,75 @@
                                         (<?php echo e(number_format($room->scheduled_hours_per_week, 1)); ?> of <?php echo e(number_format($availableRoomHoursPerWeek, 1)); ?> hours/week)
                                     </span>
                                 </div>
-                                <div
-                                    class="progress room-utilization-progress"
-                                    role="progressbar"
-                                    aria-label="Room utilization for <?php echo e($room->room_name); ?>"
-                                    aria-valuenow="<?php echo e($room->utilization_percentage); ?>"
-                                    aria-valuemin="0"
-                                    aria-valuemax="100"
+                                <button
+                                    type="button"
+                                    class="progress room-utilization-progress border-0 p-0 w-100"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#roomSchedules<?php echo e($room->id); ?>"
+                                    aria-expanded="false"
+                                    aria-controls="roomSchedules<?php echo e($room->id); ?>"
+                                    aria-label="Show schedules for <?php echo e($room->room_name); ?>. Utilization: <?php echo e(number_format($room->utilization_percentage, 1)); ?> percent."
                                 >
-                                    <div
+                                    <span
                                         class="progress-bar"
                                         style="width: <?php echo e($room->utilization_percentage); ?>%;"
-                                    ></div>
+                                        aria-hidden="true"
+                                    ></span>
+                                </button>
+                                <div class="collapse mt-2" id="roomSchedules<?php echo e($room->id); ?>">
+                                    <div class="border rounded p-3 bg-light">
+                                        <h3 class="h6 mb-3">Schedules for <?php echo e($room->room_name); ?></h3>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($room->displaySchedules->isNotEmpty()): ?>
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-striped align-middle mb-0">
+                                                    <thead>
+                                                        <tr>
+                                                            <th scope="col">Day</th>
+                                                            <th scope="col">Time</th>
+                                                            <th scope="col">Class</th>
+                                                            <th scope="col">Course</th>
+                                                            <th scope="col">Scheduled User</th>
+                                                            <th scope="col">Semester / School Year</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $room->displaySchedules; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $roomSchedule): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                            <tr>
+                                                                <td><?php echo e($roomSchedule->day); ?></td>
+                                                                <td>
+                                                                    <?php echo e(\Illuminate\Support\Carbon::parse($roomSchedule->start_time)->format('g:i A')); ?>
+
+                                                                    - <?php echo e(\Illuminate\Support\Carbon::parse($roomSchedule->end_time)->format('g:i A')); ?>
+
+                                                                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($roomSchedule->temporary_date): ?>
+                                                                        <br><span class="text-muted small"><?php echo e(\Illuminate\Support\Carbon::parse($roomSchedule->temporary_date)->format('M j, Y')); ?></span>
+                                                                    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                                                                </td>
+                                                                <td><?php echo e($roomSchedule->programs?->program_abbr ?? 'Program unavailable'); ?><?php echo e($roomSchedule->year_level); ?><?php echo e($roomSchedule->section); ?></td>
+                                                                <td>
+                                                                    <?php echo e($roomSchedule->course?->course_code ?? 'Course unavailable'); ?>
+
+                                                                    - <?php echo e($roomSchedule->course?->course_name ?? 'Not recorded'); ?>
+
+                                                                </td>
+                                                                <td>
+                                                                    <?php echo e(trim(implode(' ', array_filter([
+                                                                        $roomSchedule->User?->first_name,
+                                                                        $roomSchedule->User?->middle_name,
+                                                                        $roomSchedule->User?->last_name,
+                                                                    ]))) ?: 'User unavailable'); ?>
+
+                                                                </td>
+                                                                <td><?php echo e($roomSchedule->Semester); ?> / <?php echo e($roomSchedule->School_year); ?></td>
+                                                            </tr>
+                                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        <?php else: ?>
+                                            <p class="text-muted mb-0">No schedules assigned to this room.</p>
+                                        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                                    </div>
                                 </div>
                             </div>
                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
@@ -259,7 +326,7 @@
                                                             <div class="col-md-6">
                                                                 <div class="form-label">Academic Rank: <?php echo e($faculty->Academic_rank ?: 'Not recorded'); ?></div>
                                                                 <div class="form-label">Educational Attainment: <?php echo e($faculty->educational_attainment ?: 'Not recorded'); ?></div>
-                                                                <div class="form-label">Advisory Class: <?php echo e($faculty->Advisory_class ?: 'Not assigned'); ?></div>
+                                                                <div class="form-label">Advisory Classes: <?php echo e(collect([$faculty->Advisory_class, $faculty->Advisory_class_2, $faculty->Advisory_class_3])->filter()->implode(', ') ?: 'Not assigned'); ?></div>
                                                                 <div class="form-label">No. of Advisees: <?php echo e($faculty->class_count ?? 'Not recorded'); ?></div>
                                                                 <div class="form-label">Scholarship: <?php echo e($faculty->scholarship ?: 'Not recorded'); ?></div>
                                                             </div>

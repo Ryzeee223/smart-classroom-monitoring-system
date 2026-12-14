@@ -76,23 +76,68 @@
                                 </select>
                             </div>
 
-                             {{-- Academic --}}
-<div class="col-md-12">
-    <label for="AcademicRank" class="form-label">Academic Rank</label>
-         <input id="AcademicRank" type="text" class="form-control form-control-sm" name="Academic_rank" value="{{ old('Academic_rank', $user->Academic_rank) }}">
-    <br>
-         <label for="EducationalAttainment" class="form-label">Educational Attainment</label>
-     <input id="EducationalAttainment" type="text" class="form-control form-control-sm" name="educational_attainment" value="{{ old('educational_attainment', $user->educational_attainment) }}">
-   <br>
-         <label for="scholarship" class="form-label">Scholarship</label>
-     <input id="scholarship" type="text" class="form-control form-control-sm" name="scholarship" value="{{ old('scholarship', $user->scholarship) }}">
-   <br>
-         <label for="Advisoryclass" class="form-label">Advisory Class</label>
-     <input id="Advisoryclass" type="text" class="form-control form-control-sm" name="Advisory_class" value="{{ old('Advisory_class', $user->Advisory_class) }}">
-    <br>
-     <label for="class_count" class="form-label">Advisory Count</label>
-     <input id="class_count" type="number" class="form-control form-control-sm" name="class_count" value="{{ old('class_count', $user->class_count) }}">
-</div>
+                            <div class="col-md-12">
+                                <label for="AcademicRank" class="form-label">Academic Rank</label>
+                                <input id="AcademicRank" type="text" class="form-control form-control-sm" name="Academic_rank" value="{{ old('Academic_rank', $user->Academic_rank) }}">
+                                <br>
+                                <label for="EducationalAttainment" class="form-label">Educational Attainment</label>
+                                <input id="EducationalAttainment" type="text" class="form-control form-control-sm" name="educational_attainment" value="{{ old('educational_attainment', $user->educational_attainment) }}">
+                                <br>
+                                <label for="scholarship" class="form-label">Scholarship</label>
+                                <input id="scholarship" type="text" class="form-control form-control-sm" name="scholarship" value="{{ old('scholarship', $user->scholarship) }}">
+                                <br>
+                                <label for="tutorial_class" class="form-label">Tutorial Class</label>
+                                <input id="tutorial_class" type="text" class="form-control form-control-sm" name="tutorial_class" value="{{ old('tutorial_class', $user->tutorial_class) }}">
+                                <br>
+                                <label for="designation" class="form-label">Designation</label>
+                                <input id="designation" type="text" class="form-control form-control-sm" name="designation" value="{{ old('designation', $user->designation) }}">
+                                <br>
+                                <label for="advisory_student_organization" class="form-label">Advisory Student Organization</label>
+                                <input id="advisory_student_organization" type="text" class="form-control form-control-sm" name="advisory_student_organization" value="{{ old('advisory_student_organization', $user->advisory_student_organization) }}">
+                                <br>
+                                <label for="employment_status" class="form-label">Employment Status</label>
+                                <input id="employment_status" type="text" class="form-control form-control-sm" name="employment_status" value="{{ old('employment_status', $user->employment_status) }}">
+                                <br>
+                                <label for="equivalent_load_credits" class="form-label">Equivalent Load Credits</label>
+                                <input id="equivalent_load_credits" type="number" min="0" step="0.01" class="form-control form-control-sm" name="equivalent_load_credits" value="{{ old('equivalent_load_credits', $user->equivalent_load_credits) }}">
+                                <br>
+                                @php
+                                    $storedAdvisoryClassCodes = [
+                                        1 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class)),
+                                        2 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_2)),
+                                        3 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_3)),
+                                    ];
+                                @endphp
+                                @foreach([
+                                    1 => ['input' => 'advisory_class_id_1', 'label' => 'Advisory Class 1'],
+                                    2 => ['input' => 'advisory_class_id_2', 'label' => 'Advisory Class 2'],
+                                    3 => ['input' => 'advisory_class_id_3', 'label' => 'Advisory Class 3'],
+                                ] as $slot => $advisoryField)
+                                    @php
+                                        $hasOldSelection = session()->hasOldInput($advisoryField['input']);
+                                        $oldSelection = old($advisoryField['input']);
+                                    @endphp
+                                    <label for="{{ $advisoryField['input'] }}" class="form-label">{{ $advisoryField['label'] }}</label>
+                                    <select id="{{ $advisoryField['input'] }}" name="{{ $advisoryField['input'] }}" class="form-select form-select-sm mb-2">
+                                        <option value="" @selected($hasOldSelection ? $oldSelection === null : $storedAdvisoryClassCodes[$slot] === '')>No advisory class</option>
+                                        @foreach($advisoryClasses as $advisoryClass)
+                                            @php
+                                                $advisoryClassCode = strtoupper(
+                                                    $advisoryClass->program->program_abbr
+                                                    . $advisoryClass->year_level
+                                                    . $advisoryClass->section
+                                                );
+                                                $isSelected = $hasOldSelection
+                                                    ? (string) $oldSelection === (string) $advisoryClass->id
+                                                    : $storedAdvisoryClassCodes[$slot] === $advisoryClassCode;
+                                            @endphp
+                                            <option value="{{ $advisoryClass->id }}" @selected($isSelected)>
+                                                {{ $advisoryClassCode }} - {{ $advisoryClass->class_count }} students
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                @endforeach
+                            </div>
                             {{-- status --}}
                            <div class="col-md-12">
                             <label class="form-label form-label-sm">Status</label>

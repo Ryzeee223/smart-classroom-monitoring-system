@@ -452,11 +452,6 @@ body {
                                         @endif
                                     </div>
 
-                                    <div class="col-md-6">
-                                        <label for="role_{{ $user->id }}" class="form-label">Advisory Class</label>
-                                        <input type="text" id="role_{{ $user->id }}" class="form-control">
-                                    </div>
-
                                     <div class="col-md-12">
                                         <label for="acc_status_{{ $user->id }}" class="form-label">Status</label>
                                         <select id="acc_status_{{ $user->id }}" name="acc_status" class="form-select">
@@ -482,18 +477,49 @@ body {
                                         <label for="educational_attainment_{{ $user->id }}" class="form-label">Educational Attainment</label>
                                         <input id="educational_attainment_{{ $user->id }}" type="text" class="form-control" name="educational_attainment" value="{{ old('educational_attainment', $user->educational_attainment) }}">
                                     </div>
-                                    <div class="col-md-8">
-                                        <label for="Advisory_class_{{ $user->id }}" class="form-label">Advisory Class</label>
-                                        <input id="Advisory_class_{{ $user->id }}" type="text" class="form-control" name="Advisory_class" value="{{ $user->Advisory_class }}">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label for="class_count_{{ $user->id }}" class="form-label">Advisory Count</label>
-                                        <input id="class_count_{{ $user->id }}" type="number" class="form-control" name="class_count" value="{{ $user->class_count }}">
-                                    </div>
-
-                                    <div class="col-md-6">
-                                        <label for="advisee_count_{{ $user->id }}" class="form-label">No. of Advisees</label>
-                                        <input id="advisee_count_{{ $user->id }}" type="number" class="form-control" name="advisee_count" value="{{ $user->advisee_count }}">
+                                    <div class="col-12">
+                                        @php
+                                            $storedAdvisoryClassCodes = [
+                                                1 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class)),
+                                                2 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_2)),
+                                                3 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_3)),
+                                            ];
+                                            $advisoryClassesForUser = ($advisoryClasses ?? collect())->filter(
+                                                fn ($advisoryClass) => (int) ($advisoryClass->program?->college_id ?? 0) === (int) $user->college_id
+                                            );
+                                        @endphp
+                                        @foreach([
+                                            1 => ['input' => 'advisory_class_id_1', 'label' => 'Advisory Class 1'],
+                                            2 => ['input' => 'advisory_class_id_2', 'label' => 'Advisory Class 2'],
+                                            3 => ['input' => 'advisory_class_id_3', 'label' => 'Advisory Class 3'],
+                                        ] as $slot => $advisoryField)
+                                            @php
+                                                $inputId = $advisoryField['input'] . '_' . $user->id;
+                                                $hasOldSelection = session()->hasOldInput($advisoryField['input']);
+                                                $oldSelection = old($advisoryField['input']);
+                                            @endphp
+                                            <div class="mb-2">
+                                                <label for="{{ $inputId }}" class="form-label">{{ $advisoryField['label'] }}</label>
+                                                <select id="{{ $inputId }}" name="{{ $advisoryField['input'] }}" class="form-select">
+                                                    <option value="" @selected($hasOldSelection ? $oldSelection === null : $storedAdvisoryClassCodes[$slot] === '')>No advisory class</option>
+                                                    @foreach($advisoryClassesForUser as $advisoryClass)
+                                                        @php
+                                                            $advisoryClassCode = strtoupper(
+                                                                $advisoryClass->program->program_abbr
+                                                                . $advisoryClass->year_level
+                                                                . $advisoryClass->section
+                                                            );
+                                                            $isSelected = $hasOldSelection
+                                                                ? (string) $oldSelection === (string) $advisoryClass->id
+                                                                : $storedAdvisoryClassCodes[$slot] === $advisoryClassCode;
+                                                        @endphp
+                                                        <option value="{{ $advisoryClass->id }}" @selected($isSelected)>
+                                                            {{ $advisoryClassCode }} - {{ $advisoryClass->class_count }} students
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        @endforeach
                                     </div>
                                     <div class="col-md-6">
                                         <label for="scholarship_{{ $user->id }}" class="form-label">Scholarship</label>

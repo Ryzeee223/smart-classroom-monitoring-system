@@ -173,7 +173,7 @@
                 <div class="card rooms-card shadow">
                     <div class="card-header">
                         <h2 class="h5 mb-1">Room Utilization</h2>
-                        <p class="text-muted mb-0">Scheduled time from 07:00 to 6:30, across all seven days</p>
+                        <p class="text-muted mb-0">Approved permanent schedule time from 07:00 to 6:30, across all seven days</p>
                     </div>
 
                     <div class="card-body">
@@ -181,7 +181,17 @@
                             <div class="room-utilization-item mb-3">
                             <div class="room-utilization-label d-flex justify-content-between align-items-baseline gap-2 mb-1">
                                     <span class="fw-semibold">
-                                        {{ $room->room_name }}
+                                        <button
+                                            type="button"
+                                            class="btn btn-link p-0 text-decoration-none text-body fw-semibold"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#roomSchedules{{ $room->id }}"
+                                            aria-expanded="false"
+                                            aria-controls="roomSchedules{{ $room->id }}"
+                                            aria-label="Show schedules for {{ $room->room_name }}"
+                                        >
+                                            {{ $room->room_name }}
+                                        </button>
                                         @if($room->building?->bldg_abbr)
                                             <span class="text-muted fw-normal">({{ $room->building->bldg_abbr }})</span>
                                         @endif
@@ -191,18 +201,70 @@
                                         ({{ number_format($room->scheduled_hours_per_week, 1) }} of {{ number_format($availableRoomHoursPerWeek, 1) }} hours/week)
                                     </span>
                                 </div>
-                                <div
-                                    class="progress room-utilization-progress"
-                                    role="progressbar"
-                                    aria-label="Room utilization for {{ $room->room_name }}"
-                                    aria-valuenow="{{ $room->utilization_percentage }}"
-                                    aria-valuemin="0"
-                                    aria-valuemax="100"
+                                <button
+                                    type="button"
+                                    class="progress room-utilization-progress border-0 p-0 w-100"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#roomSchedules{{ $room->id }}"
+                                    aria-expanded="false"
+                                    aria-controls="roomSchedules{{ $room->id }}"
+                                    aria-label="Show schedules for {{ $room->room_name }}. Utilization: {{ number_format($room->utilization_percentage, 1) }} percent."
                                 >
-                                    <div
+                                    <span
                                         class="progress-bar"
                                         style="width: {{ $room->utilization_percentage }}%;"
-                                    ></div>
+                                        aria-hidden="true"
+                                    ></span>
+                                </button>
+                                <div class="collapse mt-2" id="roomSchedules{{ $room->id }}">
+                                    <div class="border rounded p-3 bg-light">
+                                        <h3 class="h6 mb-3">Schedules for {{ $room->room_name }}</h3>
+                                        @if($room->displaySchedules->isNotEmpty())
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-striped align-middle mb-0">
+                                                    <thead>
+                                                        <tr>
+                                                            <th scope="col">Day</th>
+                                                            <th scope="col">Time</th>
+                                                            <th scope="col">Class</th>
+                                                            <th scope="col">Course</th>
+                                                            <th scope="col">Scheduled User</th>
+                                                            <th scope="col">Semester / School Year</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach($room->displaySchedules as $roomSchedule)
+                                                            <tr>
+                                                                <td>{{ $roomSchedule->day }}</td>
+                                                                <td>
+                                                                    {{ \Illuminate\Support\Carbon::parse($roomSchedule->start_time)->format('g:i A') }}
+                                                                    - {{ \Illuminate\Support\Carbon::parse($roomSchedule->end_time)->format('g:i A') }}
+                                                                    @if($roomSchedule->temporary_date)
+                                                                        <br><span class="text-muted small">{{ \Illuminate\Support\Carbon::parse($roomSchedule->temporary_date)->format('M j, Y') }}</span>
+                                                                    @endif
+                                                                </td>
+                                                                <td>{{ $roomSchedule->programs?->program_abbr ?? 'Program unavailable' }}{{ $roomSchedule->year_level }}{{ $roomSchedule->section }}</td>
+                                                                <td>
+                                                                    {{ $roomSchedule->course?->course_code ?? 'Course unavailable' }}
+                                                                    - {{ $roomSchedule->course?->course_name ?? 'Not recorded' }}
+                                                                </td>
+                                                                <td>
+                                                                    {{ trim(implode(' ', array_filter([
+                                                                        $roomSchedule->User?->first_name,
+                                                                        $roomSchedule->User?->middle_name,
+                                                                        $roomSchedule->User?->last_name,
+                                                                    ]))) ?: 'User unavailable' }}
+                                                                </td>
+                                                                <td>{{ $roomSchedule->Semester }} / {{ $roomSchedule->School_year }}</td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        @else
+                                            <p class="text-muted mb-0">No schedules assigned to this room.</p>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         @empty
@@ -226,7 +288,7 @@
                                     @php
                                         $facultyLoadModalId = 'facultyLoadModal' . $faculty->id;
                                         $facultyName = trim($faculty->first_name . ' ' . $faculty->last_name) ?: 'Faculty';
-                                        $facultyLoadUnits = (int) ($facultyLoads[$faculty->id] ?? 0);
+                                        $facultyLoadUnits = (float) ($facultyLoads[$faculty->id] ?? 0);
                                         $facultyOverloadUnits = max($facultyLoadUnits - 18, 0);
                                     @endphp
                                     <button
@@ -254,15 +316,19 @@
                                                             <div class="col-md-6">
                                                                 <div class="form-label">Academic Rank: {{ $faculty->Academic_rank ?: 'Not recorded' }}</div>
                                                                 <div class="form-label">Educational Attainment: {{ $faculty->educational_attainment ?: 'Not recorded' }}</div>
-                                                                <div class="form-label">Advisory Class: {{ $faculty->Advisory_class ?: 'Not assigned' }}</div>
+                                                                <div class="form-label">Tutorial Class: {{ $faculty->tutorial_class ?: 'Not recorded' }}</div>
+                                                                <div class="form-label">Advisory Classes: {{ collect([$faculty->Advisory_class, $faculty->Advisory_class_2, $faculty->Advisory_class_3])->filter()->implode(', ') ?: 'Not assigned' }}</div>
+                                                                <div class="form-label">Advisory Student Organization: {{ $faculty->advisory_student_organization ?: 'Not recorded' }}</div>
                                                                 <div class="form-label">No. of Advisees: {{ $faculty->class_count ?? 'Not recorded' }}</div>
                                                                 <div class="form-label">Scholarship: {{ $faculty->scholarship ?: 'Not recorded' }}</div>
+                                                                <div class="form-label">Employment Status: {{ $faculty->employment_status ?: 'Not recorded' }}</div>
                                                             </div>
 
                                                             <div class="col-md-6">
-                                                                <div class="form-label">Designation: Not recorded</div>
-                                                                <div class="form-label">Total Load: {{ $facultyLoadUnits }} units</div>
-                                                                <div class="form-label">Overload: {{ $facultyOverloadUnits }} units</div>
+                                                                <div class="form-label">Designation: {{ $faculty->designation ?: 'Not recorded' }}</div>
+                                                                <div class="form-label">Equivalent Load Credits: {{ number_format((float) ($faculty->equivalent_load_credits ?? 0), 2) }}</div>
+                                                                <div class="form-label">Total FTE Load: {{ number_format($facultyLoadUnits, 2) }} units</div>
+                                                                <div class="form-label">Overload: {{ number_format($facultyOverloadUnits, 2) }} units</div>
                                                             </div>
 
                                                             <div class="d-flex col-md-12">

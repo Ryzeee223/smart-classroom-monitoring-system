@@ -31,6 +31,8 @@ class ProfileController extends Controller
                 'Academic_rank',
                 'educational_attainment',
                 'Advisory_class',
+                'Advisory_class_2',
+                'Advisory_class_3',
                 'class_count',
                 'scholarship',
                 'profile_picture_mime',

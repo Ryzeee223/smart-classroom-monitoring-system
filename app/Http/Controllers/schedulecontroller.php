@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\room;
 use App\Models\semyr;
 use App\Models\college;
+use App\Models\ProgramClass;
 use Illuminate\Support\Carbon;
 
 
@@ -68,6 +69,16 @@ class schedulecontroller extends Controller
         }
 
         $programs = Programs::all();
+        $programClassesQuery = ProgramClass::with('program')
+            ->whereHas('program');
+        if ($sessionRole !== 1) {
+            $programClassesQuery->whereHas('program', fn ($query) => $query->where('college_id', $collegeId ?? 0));
+        }
+        $programClasses = $programClassesQuery
+            ->orderBy('program_id')
+            ->orderBy('year_level')
+            ->orderBy('section')
+            ->get();
         $courses = Course::all();
         $rooms = room::all();
 
@@ -79,7 +90,7 @@ class schedulecontroller extends Controller
         // Optional: preselect a faculty when arriving from a request approval (e.g. Summer class "set schedule")
         $selectedFacultyId = (int) request('user_id', 0);
 
-        return view('schedules', compact('schedules', 'faculty_list', 'courses', 'schoolYears', 'programs', 'rooms', 'selectedFacultyId', 'collegeName'));
+        return view('schedules', compact('schedules', 'faculty_list', 'courses', 'schoolYears', 'programs', 'programClasses', 'rooms', 'selectedFacultyId', 'collegeName'));
     }
 
     public function store(Request $request)
@@ -92,9 +103,10 @@ class schedulecontroller extends Controller
             'Day' => ['required', 'array', 'min:1'],
             'Day.*' => ['string'],
 
-            'program_id' => ['required', 'exists:programs,id'],
+            'program_class_id' => ['required', 'integer', 'exists:program_classes,id'],
             'Course' => ['required', 'exists:courses,id'],
             'Room' => ['required', 'exists:room,id'],
+            'instruction_type' => ['required', 'in:lecture,laboratory'],
             'user_id' => ['required', 'exists:users,id'],
             'sched_Status' => ['required', 'string', 'max:50'],
             'Semester' => ['required', 'string'],
@@ -102,9 +114,20 @@ class schedulecontroller extends Controller
 
             'Start_time' => ['required'],
             'End_time' => ['required'],
-            'year_level' => ['required', 'string', 'max:50'],
-            'section' => ['required', 'string', 'max:1'],
         ]);
+
+        $faculty = User::whereIn('role', [2, 3, 4])->findOrFail($validatedData['user_id']);
+        $programClass = ProgramClass::with('program')->findOrFail($validatedData['program_class_id']);
+        if (!$programClass->program || (int) $programClass->program->college_id !== (int) $faculty->college_id) {
+            abort(403, 'The selected class must belong to a program in the faculty member\'s college.');
+        }
+
+        if ((int) session('user_role') !== 1) {
+            $sessionCollegeId = (int) (User::whereKey(session('user_id'))->value('college_id') ?? session('college_id') ?? 0);
+            if ($sessionCollegeId < 1 || (int) $faculty->college_id !== $sessionCollegeId) {
+                abort(403, 'You can only schedule faculty from your college.');
+            }
+        }
 
         $course = Course::findOrFail($validatedData['Course']);
         $days = array_values(array_unique((array) $validatedData['Day']));
@@ -132,11 +155,12 @@ class schedulecontroller extends Controller
         foreach ($days as $singleDay) {
             Schedule::create([
                 'user_id'     => $validatedData['user_id'],
-                'program_id'  => $validatedData['program_id'],
+                'program_id'  => $programClass->program_id,
                 'course_id'   => $validatedData['Course'],
                 'room_id'     => $validatedData['Room'],
-                'year_level'  => $validatedData['year_level'],
-                'section'     => $validatedData['section'],
+                'instruction_type' => $validatedData['instruction_type'],
+                'year_level'  => $programClass->year_level,
+                'section'     => $programClass->section,
                 'day'         => $singleDay, // Saves 'Mon', 'Tue', etc.
                 'sched_Status' => 'Regular',
                 'type'         => 'permanent',
@@ -204,6 +228,7 @@ class schedulecontroller extends Controller
             'program_id' => ['required', 'exists:programs,id'],
             'Course'     => ['required', 'exists:courses,id'],
             'Room'       => ['required', 'exists:room,id'],
+            'instruction_type' => ['required', 'in:lecture,laboratory'],
 
             'Start_time' => ['required'],
             'End_time'   => ['required'],
@@ -213,9 +238,8 @@ class schedulecontroller extends Controller
 
             'year_level' => ['required', 'string', 'max:50'],
             'section'    => ['required', 'string', 'max:1'],
-            'type'         => ['required', 'enum:temporary,permanent', 'max:50'],
-            'status'       => ['required', 'enum:waiting,approved', 'max:50']
-
+            'type'       => ['required', 'in:temporary,permanent'],
+            'status'     => ['required', 'in:waiting,approved'],
         ]);
 
         $course = Course::findOrFail($validatedData['Course']);
@@ -234,10 +258,14 @@ class schedulecontroller extends Controller
                 'program_id' => $validatedData['program_id'],
                 'course_id' => $courseId,
                 'room_id' => $roomId,
+                'instruction_type' => $validatedData['instruction_type'],
                 'year_level' => $validatedData['year_level'],
                 'section' => $validatedData['section'],
                 'day' => $singleDay,
                 'sched_Status' => $schedule->sched_Status,
+                'type' => $schedule->type,
+                'status' => $schedule->status,
+                'temporary_date' => $schedule->temporary_date,
                 'start_time' => $validatedData['Start_time'],
                 'end_time' => $validatedData['End_time'],
                 'Semester' => $validatedData['Semester'],

@@ -268,6 +268,34 @@ Route::get('/myschedule', function () {
     $todayFull = $today->format('l');
     $todayShort = $today->format('D');
     $activeTerm = Report::activeTerm();
+    $normalizeAdvisoryClassCode = static fn ($value) => strtoupper(
+        preg_replace('/[^A-Z0-9]/', '', (string) $value) ?? ''
+    );
+    $storedAdvisoryClassCodes = collect([
+        $current_user?->Advisory_class,
+        $current_user?->Advisory_class_2,
+        $current_user?->Advisory_class_3,
+    ])->filter(fn ($code) => trim((string) $code) !== '')->values();
+    $availableAdvisoryClasses = $storedAdvisoryClassCodes->isEmpty()
+        ? collect()
+        : \App\Models\ProgramClass::with('program')
+            ->whereHas('program', fn ($query) => $query->where('college_id', $current_user?->college_id ?? 0))
+            ->get();
+    $advisoryClassDetails = $storedAdvisoryClassCodes
+        ->map(function ($storedCode) use ($normalizeAdvisoryClassCode, $availableAdvisoryClasses) {
+            $normalizedCode = $normalizeAdvisoryClassCode($storedCode);
+            $programClass = $availableAdvisoryClasses->first(fn ($class) => $normalizeAdvisoryClassCode(
+                $class->program->program_abbr . $class->year_level . $class->section
+            ) === $normalizedCode);
+
+            return [
+                'code' => $programClass
+                    ? strtoupper($programClass->program->program_abbr . $programClass->year_level . $programClass->section)
+                    : trim((string) $storedCode),
+                'class_count' => $programClass?->class_count,
+            ];
+        })
+        ->values();
     $compactScheduleDays = function ($dayValues) {
         $dayLabels = [
             'mon' => 'M',
@@ -352,7 +380,16 @@ Route::get('/myschedule', function () {
             ->where('School_year', $activeTerm->school_year)
             ->where('type', 'permanent')
             ->orderBy('start_time')
+            ->orderBy('id')
             ->get();
+        $programClassCounts = \App\Models\ProgramClass::query()
+            ->whereIn('program_id', $iflSchedules->pluck('program_id')->unique())
+            ->get()
+            ->keyBy(fn ($programClass) => implode('|', [
+                $programClass->program_id,
+                $programClass->year_level,
+                $programClass->section,
+            ]));
 
         $iflAssignments = $iflSchedules
             ->groupBy(fn ($schedule) => implode('|', [
@@ -361,14 +398,23 @@ Route::get('/myschedule', function () {
                 $schedule->year_level,
                 $schedule->section,
             ]))
-            ->map(function ($classSchedules) use ($compactScheduleDays) {
+            ->map(function ($classSchedules) use ($compactScheduleDays, $programClassCounts) {
                 $schedule = $classSchedules->first();
+                $fte = \App\Support\FacultyFteCalculator::forSchedules($classSchedules);
+                $programClassKey = implode('|', [
+                    $schedule->program_id,
+                    $schedule->year_level,
+                    $schedule->section,
+                ]);
 
                 return [
                     'course' => $schedule->course,
                     'program' => $schedule->programs,
                     'year_level' => $schedule->year_level,
                     'section' => $schedule->section,
+                    'lecture_fte' => $fte['lecture_fte'],
+                    'lab_fte' => $fte['lab_fte'],
+                    'class_count' => $programClassCounts->get($programClassKey)?->class_count,
                     'meetings' => $classSchedules
                         ->groupBy(fn ($meeting) => implode('|', [
                             $meeting->start_time ?? '',
@@ -390,14 +436,19 @@ Route::get('/myschedule', function () {
                             ];
                         })
                         ->values(),
-                    'units' => (int) ($schedule->course?->fte_units ?? $schedule->units ?? 0),
+                    'units' => $fte['subject_fte'],
                 ];
             })
             ->values();
     }
 
-    $iflTotalUnits = (int) $iflAssignments->sum('units');
-    $iflOverloadUnits = max($iflTotalUnits - 18, 0);
+    $equivalentLoadCredits = (float) ($current_user?->equivalent_load_credits ?? 0);
+    $iflTotalUnits = round((float) $iflAssignments->sum('units') + $equivalentLoadCredits, 2);
+    $iflOverloadUnits = round(max($iflTotalUnits - 18, 0), 2);
+    $iflAssignments = \App\Support\FacultyFteCalculator::markOverloadAssignments(
+        $iflAssignments,
+        $equivalentLoadCredits
+    );
 
     $myAttendance = Report::with(['schedule.user', 'schedule.course', 'schedule.room'])
         ->whereDate('attendance_date', $today->toDateString())
@@ -429,12 +480,14 @@ Route::get('/myschedule', function () {
         'rooms',
         'terms',
         'activeTerm',
+        'advisoryClassDetails',
         'myAttendance',
         'groupedSchedules',
         'displayScheduleCount',
         'iflAssignments',
         'iflTotalUnits',
-        'iflOverloadUnits'
+        'iflOverloadUnits',
+        'equivalentLoadCredits'
     ));
 })->name('myschedule');
 
@@ -487,6 +540,7 @@ Route::post('/schedules/bookingsystem', [App\Http\Controllers\schedulecontroller
 
 Route::get('/programs', [\App\Http\Controllers\ProgramController::class, 'index'])->name('programs');
 Route::post('/programs', [\App\Http\Controllers\ProgramController::class, 'store'])->name('programs.store');
+Route::post('/program-classes', [\App\Http\Controllers\ProgramController::class, 'storeClassAssignment'])->name('programs.classes.store');
 Route::get('/programs/{programs}/edit', [\App\Http\Controllers\ProgramController::class, 'edit'])->name('programs.edit');
 Route::put('/programs/{programs}', [\App\Http\Controllers\ProgramController::class, 'update'])->name('programs.update');
 Route::delete('/programs/{programs}/archive', [\App\Http\Controllers\ProgramController::class, 'softDelete'])->name('programs.archive');

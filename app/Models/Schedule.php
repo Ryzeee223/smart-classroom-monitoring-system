@@ -18,6 +18,7 @@ class Schedule extends Model
         'user_id',
         'program_id',
         'room_id',
+        'instruction_type',
         'course_id',
 
         'year_level',

@@ -429,65 +429,78 @@
                         </div>
                         <div class="card-body d-flex flex-column gap-3">
                             <div class="row g-3">
-                                <div class="col-12 col-md-6 col-lg-4">
-                                    <div class="h-100 rounded border p-3">
-                                        <div class="small text-muted">Academic Rank</div>
-                                        <div class="fw-semibold">{{ $current_user->Academic_rank ?: 'Not recorded' }}</div>
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Academic Rank</div>
+                                    <div class="fw-semibold">{{ $current_user->Academic_rank ?: 'Not recorded' }}</div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Educational Attainment</div>
+                                    <div class="fw-semibold">{{ $current_user->educational_attainment ?: 'Not recorded' }}</div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Scholarship</div>
+                                    <div class="fw-semibold">{{ $current_user->scholarship ?: 'Not recorded' }}</div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Tutorial Class</div>
+                                    <div class="fw-semibold">{{ $current_user->tutorial_class ?: 'Not recorded' }}</div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Designation</div>
+                                    <div class="fw-semibold">{{ $current_user->designation ?: 'Not recorded' }}</div>
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Advisory Student Organization</div>
+                                    <div class="fw-semibold">{{ $current_user->advisory_student_organization ?: 'Not recorded' }}</div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Employment Status</div>
+                                    <div class="fw-semibold">{{ $current_user->employment_status ?: 'Not recorded' }}</div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Advisory Classes and Students</div>
+                                    <div class="fw-semibold">
+                                        @forelse($advisoryClassDetails as $advisoryClass)
+                                            <div>{{ $advisoryClass['code'] }} - {{ $advisoryClass['class_count'] ?? 'Not recorded' }}</div>
+                                        @empty
+                                            Not assigned
+                                        @endforelse
                                     </div>
                                 </div>
-                                <div class="col-12 col-md-6 col-lg-4">
-                                    <div class="h-100 rounded border p-3">
-                                        <div class="small text-muted">Educational Attainment</div>
-                                        <div class="fw-semibold">{{ $current_user->educational_attainment ?: 'Not recorded' }}</div>
-                                    </div>
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Total Load</div>
+                                    <div class="fw-semibold">{{ number_format($iflTotalUnits, 2) }} units</div>
+                                    {{-- <div class="small text-muted">Includes {{ number_format($equivalentLoadCredits, 2) }} equivalent load credits</div> --}}
                                 </div>
-                                <div class="col-12 col-md-6 col-lg-4">
-                                    <div class="h-100 rounded border p-3">
-                                        <div class="small text-muted">Scholarship</div>
-                                        <div class="fw-semibold">{{ $current_user->scholarship ?: 'Not recorded' }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-12 col-md-6 col-lg-4">
-                                    <div class="h-100 rounded border p-3">
-                                        <div class="small text-muted">Advisory Class</div>
-                                        <div class="fw-semibold">{{ $current_user->Advisory_class ?: 'Not assigned' }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-12 col-md-6 col-lg-4">
-                                    <div class="h-100 rounded border p-3">
-                                        <div class="small text-muted">No. of Advisees</div>
-                                        <div class="fw-semibold">{{ $current_user->class_count ?? 'Not recorded' }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-12 col-md-6 col-lg-4">
-                                    <div class="h-100 rounded border p-3">
-                                        <div class="small text-muted">Total Teaching Load</div>
-                                        <div class="fw-semibold">{{ $iflTotalUnits }} units</div>
-                                    </div>
-                                </div>
-                                <div class="col-12 col-md-6 col-lg-4">
-                                    <div class="h-100 rounded border p-3">
-                                        <div class="small text-muted">Overload (above 18 units)</div>
-                                        <div class="fw-semibold">{{ $iflOverloadUnits }} units</div>
-                                    </div>
+                                <div class="col-12 col-sm-6 col-lg">
+                                    <div class="small text-muted">Overload</div>
+                                    <div class="fw-semibold">{{ number_format($iflOverloadUnits, 2) }} units</div>
                                 </div>
                             </div>
 
                             <div class="table-responsive">
                                 <table class="table table-striped table-hover align-middle mb-0">
+
+                                    <hr>
+                                    <span style="font-weight: bold; ">A. Instructional Activities</span>
                                     <thead>
                                         <tr>
                                             <th rowspan="2">Level</th>
-                                            <th rowspan="2">Course Code</th>
-                                            <th rowspan="2">Course Name</th>
-                                            <th rowspan="2">Lecture Units</th>
-                                            <th rowspan="2">Lab Units</th>
-                                            <th rowspan="2">FTE Units</th>
+                                            <th rowspan="2">Subject Code</th>
+                                            <th rowspan="2">Descriptive Title</th>
+                                            <th colspan="2" class="text-center">Units</th>
+                                            <th colspan="2" class="text-center">FTE Units</th>
                                             <th colspan="3" class="text-center">Schedule</th>
-                                            <th rowspan="2">Program and Year</th>
+                                            <th rowspan="2">Course/Year</th>
                                             <th rowspan="2">No. of Students</th>
                                         </tr>
                                         <tr>
+                                            <th>Lec </th>
+                                            <th>Lab </th>
+                                            <th>Lec </th>
+                                            <th>Lab </th>
                                             <th>Time</th>
                                             <th>Day</th>
                                             <th>Room</th>
@@ -499,11 +512,14 @@
                                                 <tr>
                                                     @if($loop->first)
                                                         <td rowspan="{{ $assignment['meetings']->count() }}">Undergraduate Studies</td>
-                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->course_code ?? 'Course unavailable' }}</td>
+                                                        <td rowspan="{{ $assignment['meetings']->count() }}">
+                                                            {{ $assignment['course']?->course_code ?? 'Course unavailable' }}@if($assignment['is_overload'])<span class="fw-bold" aria-label="Overload subject">*</span>@endif
+                                                        </td>
                                                         <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->course_name ?? 'Not recorded' }}</td>
                                                         <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->lecture_units ?? 'Not recorded' }}</td>
                                                         <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->lab_units ?? 'Not recorded' }}</td>
-                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['units'] }}</td>
+                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ number_format($assignment['lecture_fte'], 2) }}</td>
+                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ number_format($assignment['lab_fte'], 2) }}</td>
                                                     @endif
                                                     <td>{{ $meeting['time'] }}</td>
                                                     <td>{{ $meeting['day'] }}</td>
@@ -513,22 +529,76 @@
                                                             {{ $assignment['program']?->program_abbr ?? 'Not assigned' }} -
                                                             Year {{ $assignment['year_level'] }}, Section {{ $assignment['section'] }}
                                                         </td>
-                                                        <td rowspan="{{ $assignment['meetings']->count() }}">Not recorded</td>
+                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['class_count'] ?? 'Not recorded' }}</td>
                                                     @endif
                                                 </tr>
                                             @endforeach
                                         @empty
                                             <tr>
-                                                <td colspan="11" class="text-center text-muted py-4">
+                                                <td colspan="12" class="text-center text-muted py-4">
                                                     No teaching assignments found for the active semester.
                                                 </td>
                                             </tr>
                                         @endforelse
                                     </tbody>
                                 </table>
+                                @if($iflAssignments->contains(fn ($assignment) => $assignment['is_overload']))
+                                    <p class="small text-muted mt-2 mb-0">* Subject that takes cumulative FTE above 18 units in schedule order.</p>
+                                @endif
+                                <hr>
+
+                                <div>
+                                    <span style="font-weight:bold;">B. Research Engagement</span>
+                                </div>
+                                <div class="table-responsive mt-2">
+                                    <table class="table table-bordered table-sm mb-0" aria-label="Research engagement entries">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Research Title</th>
+                                                <th scope="col">
+                                                    Status
+                                                    <div class="small fw-normal text-muted">
+                                                        On-going / Finished / Presented / Published / Disseminated
+                                                    </div>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td class="py-3">&nbsp;</td>
+                                                <td class="py-3">&nbsp;</td>
+                                                <td class="py-3">&nbsp;</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-3">&nbsp;</td>
+                                                <td class="py-3">&nbsp;</td>
+                                                <td class="py-3">&nbsp;</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-3">&nbsp;</td>
+                                                <td class="py-3">&nbsp;</td>
+                                                <td class="py-3">&nbsp;</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <hr>
+
+                                <div>
+                                    <span style="font-weight:bold;">C. Extension Engagement</span>
+                                </div> <hr>
+                                <div>
+                                    <span style="font-weight:bold;">D. Productivity Activit</span>
+                                </div> <hr>
+
+                                <div>
+
+                                </div>
+
                             </div>
                             <div class="d-flex justify-content-end">
-                                <strong>Total: {{ $iflTotalUnits }} units</strong>
+                                <button class="btn btn-primary form-control">Generate</button>
                             </div>
                         </div>
                     </div>

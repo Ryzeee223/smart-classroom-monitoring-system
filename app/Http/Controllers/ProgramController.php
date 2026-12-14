@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Programs;
+use App\Models\ProgramClass;
 use App\Models\User;
 
 class ProgramController extends Controller
@@ -17,13 +18,20 @@ class ProgramController extends Controller
         $userId = session('user_id');
         $user = User::find($userId);
 
-        if ((int) session('user_role') === 2 && $user?->college_id) {
-            $programs = Programs::where('college_id', $user->college_id)->get();
+        if ((int) session('user_role') === 2) {
+            $programs = Programs::where('college_id', $user?->college_id ?? 0)->get();
         } else {
             $programs = Programs::all();
         }
 
-        return view('programs', compact('programs'));
+        $assignedClasses = ProgramClass::with('program')
+            ->whereIn('program_id', $programs->pluck('id'))
+            ->orderBy('program_id')
+            ->orderBy('year_level')
+            ->orderBy('section')
+            ->get();
+
+        return view('programs', compact('programs', 'assignedClasses'));
     }
 
     public function store(Request $request)
@@ -63,6 +71,44 @@ class ProgramController extends Controller
         ]);
 
         return back()->with('success', 'Program saved successfully!');
+    }
+
+    public function storeClassAssignment(Request $request)
+    {
+        if (!session('logged_in')) {
+            return redirect('/');
+        }
+
+        $role = (int) session('user_role');
+        if (!in_array($role, [1, 2], true)) {
+            abort(403);
+        }
+
+        $validatedData = $request->validate([
+            'program_id' => ['required', 'integer', 'exists:programs,id'],
+            'year_level' => ['required', 'integer', 'in:1,2,3,4'],
+            'section' => ['required', 'string', 'size:1', 'in:A,B,C,D,E,F,G,H,I,J'],
+            'class_count' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $program = Programs::findOrFail($validatedData['program_id']);
+        if ($role === 2) {
+            $user = User::find(session('user_id'));
+            if (!$user?->college_id || (int) $program->college_id !== (int) $user->college_id) {
+                abort(403, 'You can only assign classes to programs in your college.');
+            }
+        }
+
+        ProgramClass::updateOrCreate(
+            [
+                'program_id' => $program->id,
+                'year_level' => $validatedData['year_level'],
+                'section' => $validatedData['section'],
+            ],
+            ['class_count' => $validatedData['class_count']]
+        );
+
+        return back()->with('success', 'Class assignment saved successfully.');
     }
 
     public function edit($id)
