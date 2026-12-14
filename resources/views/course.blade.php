@@ -59,12 +59,12 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <label for="description" class="form-label">Description</label>
-                                    <input type="text" name="course_name" placeholder="Course Name" class="form-control" required>
+                                    <label for="course_name" class="form-label">Course Name</label>
+                                    <input id="course_name" type="text" name="course_name" placeholder="Course Name" class="form-control" required>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="unit" class="form-label">Unit</label>
-                                    <input type="number" class="form-control">
+                                    <label for="units" class="form-label">units</label>
+                                    <input id="units" name="units" type="number" min="1" max="10" class="form-control" required>
                                 </div>
 
                                 <button type="submit" class="btn btn-primary">Add Course</button>
@@ -85,8 +85,8 @@
                                                     <dd class="col-sm-8" id="confirmCourseCode">-</dd>
                                                     <dt class="col-sm-4">Course Name</dt>
                                                     <dd class="col-sm-8" id="confirmCourseName">-</dd>
-                                                    <dt class="col-sm-4">Description</dt>
-                                                    <dd class="col-sm-8" id="confirmCourseDescription">-</dd>
+                                                    <dt class="col-sm-4">units</dt>
+                                                    <dd class="col-sm-8" id="confirmCourseUnit">-</dd>
                                                 </dl>
                                             </div>
                                             <div class="modal-footer">
@@ -117,7 +117,7 @@
                                         document.getElementById('confirmCourseCollege').textContent = form.querySelector('#college_id')?.selectedOptions[0]?.text.trim() || 'Not selected';
                                         document.getElementById('confirmCourseCode').textContent = form.querySelector('[name="course_code"]').value || 'Not provided';
                                         document.getElementById('confirmCourseName').textContent = form.querySelector('[name="course_name"]').value || 'Not provided';
-                                        document.getElementById('confirmCourseDescription').textContent = form.querySelector('[name="description"]').value || 'None';
+                                        document.getElementById('confirmCourseUnit').textContent = form.querySelector('[name="units"]').value || 'Not provided';
                                         confirmationModal.show();
                                     });
 
@@ -144,7 +144,7 @@
                                             <th>Course</th>
                                             <th>Code</th>
                                             <th>Name</th>
-                                            <th>Unit</th>
+                                            <th>units</th>
                                             <th>Actions</th>
                                         </tr>
                                     </thead>
@@ -155,7 +155,7 @@
                                                 <td>{{ $courseItem->course_name ?? 'N/A' }}</td>
                                                 <td>{{ $courseItem->course_code }}</td>
                                                 <td>{{ $courseItem->course_name }}</td>
-                                                <td>{{ Str::limit($courseItem->unit, 30) }}</td>
+                                                <td>{{ Str::limit($courseItem->units, 30) }}</td>
                                                 <td class="text-nowrap">
                                                     <button type="button" class="btn btn-sm btn-outline-primary btn-edit fw-semibold" title="Edit" aria-label="Edit {{ $courseItem->course_code }}" data-bs-toggle="modal" data-bs-target="#editCourseModal{{ $courseItem->id }}">✏️</button>
                                                     <form method="POST" action="{{ route('course.archive', $courseItem->id) }}" class="d-inline" onsubmit="return confirm('Delete this course?')">

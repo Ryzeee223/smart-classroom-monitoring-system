@@ -19,6 +19,8 @@ class User extends Authenticatable
         'last_name',
         'middle_name',
         'Academic_rank',
+        'educational_attainment',
+        'scholarship',
         'employee_ID',
         'email',
         'password',

@@ -26,6 +26,7 @@ class Schedule extends Model
         'sched_Status',
         'start_time',
         'end_time',
+        'units',
         
         'Semester',
         'School_year',

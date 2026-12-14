@@ -17,7 +17,7 @@ class ProgramController extends Controller
         $userId = session('user_id');
         $user = User::find($userId);
 
-        if (in_array((int) session('user_role'), [2, 3], true) && $user?->college_id) {
+        if ((int) session('user_role') === 2 && $user?->college_id) {
             $programs = Programs::where('college_id', $user->college_id)->get();
         } else {
             $programs = Programs::all();
@@ -36,7 +36,7 @@ class ProgramController extends Controller
         $user = User::find($userId);
 
         $role = (int) session('user_role');
-        if (!in_array($role, [1, 2, 3], true)) {
+        if (!in_array($role, [1, 2], true)) {
             abort(403);
         }
 
@@ -48,7 +48,7 @@ class ProgramController extends Controller
         ]);
 
         $collegeId = (int) $request->input('college_id');
-        if (in_array($role, [2, 3], true)) {
+        if ($role === 2) {
             $collegeId = (int) ($user?->college_id ?? 0);
             if (!$collegeId) {
                 abort(403, 'No assigned college for your account.');

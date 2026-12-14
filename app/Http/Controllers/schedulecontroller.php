@@ -31,11 +31,9 @@ class schedulecontroller extends Controller
                 ->value('college_id');
         }
 
-        // Faculty list: everyone who can be assigned a schedule
-        // (Dean=2, Asst. Dean=3, Faculty=4, Program Head=5).
-        // Non-admin users only see faculty from their own college,
-        // so the Dean / Assistant Dean's dropdown matches their college.
-        $faculty_listQuery = User::whereIn('role', [2, 3, 4, 5]);
+        // Faculty list includes Dean, Faculty, and Program Head accounts.
+        // Non-admin users only see users from their own college.
+        $faculty_listQuery = User::whereIn('role', [2, 3, 4]);
 
         if ($sessionRole !== 1 && $collegeId) {
             $faculty_listQuery->where('college_id', $collegeId);
@@ -54,9 +52,9 @@ class schedulecontroller extends Controller
             ->values();
 
         // Schedules: Program Heads only see their own schedule;
-        // Dean / Assistant Dean see schedules of users in their college;
+        // Deans see schedules of users in their college;
         // Admin sees all.
-        if ($sessionRole === 5) {
+        if ($sessionRole === 4) {
             $schedules = Schedule::with('room')
                 ->where('user_id', session('user_id'))
                 ->get();
@@ -73,7 +71,9 @@ class schedulecontroller extends Controller
         $courses = Course::all();
         $rooms = room::all();
 
-        // Current college name for display (used by Dean / Assistant Dean)
+
+
+        // Current college name for display (used by the Dean)
         $collegeName = $collegeId ? optional(college::find($collegeId))->college_name : null;
 
         // Optional: preselect a faculty when arriving from a request approval (e.g. Summer class "set schedule")
@@ -102,11 +102,11 @@ class schedulecontroller extends Controller
 
             'Start_time' => ['required'],
             'End_time' => ['required'],
-
             'year_level' => ['required', 'string', 'max:50'],
             'section' => ['required', 'string', 'max:1'],
         ]);
 
+        $course = Course::findOrFail($validatedData['Course']);
         $days = array_values(array_unique((array) $validatedData['Day']));
 
         // 1. Conflict Check Loop
@@ -145,6 +145,7 @@ class schedulecontroller extends Controller
                 'end_time'    => $validatedData['End_time'],
                 'Semester'    => $validatedData['Semester'],
                 'School_year' => $validatedData['School_year'],
+                'units'       => $course->units
             ]);
         }
         return redirect()->back()->with('success', 'Schedule added successfully!');
@@ -217,10 +218,11 @@ class schedulecontroller extends Controller
 
         ]);
 
+        $course = Course::findOrFail($validatedData['Course']);
         $days = array_values(array_unique((array) $validatedData['Day']));
 
         // Blade submits Course and Room as IDs.
-        $courseId = $validatedData['Course'];
+        $courseId = $course->id;
         $roomId = $validatedData['Room'];
 
         // A schedule row can only hold one day in this schema, so each checked day becomes its own record.
@@ -239,6 +241,7 @@ class schedulecontroller extends Controller
                 'start_time' => $validatedData['Start_time'],
                 'end_time' => $validatedData['End_time'],
                 'Semester' => $validatedData['Semester'],
+                'units' => $course->units,
                 'School_year' => $validatedData['School_year'],
             ]);
         }
@@ -280,7 +283,7 @@ class schedulecontroller extends Controller
     }
     public function storeTemporary(Request $request)
     {
-        if (!session('logged_in') || !in_array((int) session('user_role'), [2, 3, 4, 5], true)) {
+        if (!session('logged_in') || !in_array((int) session('user_role'), [2, 3, 4], true)) {
             return redirect('/dashboard');
         }
 
@@ -306,6 +309,7 @@ class schedulecontroller extends Controller
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
         ]);
 
+        $course = Course::findOrFail($validatedData['Course']);
         $temporaryDate = Carbon::parse($validatedData['date']);
         $day = $temporaryDate->format('D');
         if ($day !== $validatedData['Day']) {
@@ -337,6 +341,7 @@ class schedulecontroller extends Controller
             'year_level' => $validatedData['year_level'],
             'section' => $validatedData['section'],
             'day' => $day,
+            'units' => $course->units,
             'sched_Status' => 'Temporary',
             'start_time' => $validatedData['Start_time'],
             'end_time' => $validatedData['End_time'],

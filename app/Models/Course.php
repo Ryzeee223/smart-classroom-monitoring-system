@@ -16,7 +16,7 @@ class Course extends Model
         'college_id',
         'course_code',
         'course_name',
-        'unit'
+        'units'
     ];
 
     public function course()

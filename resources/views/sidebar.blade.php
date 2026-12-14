@@ -28,9 +28,13 @@
                 <div class="app-sidebar__user">{{ session('user_name') ?? '' }}</div>
             @endif
         </div>
-        
+
+        <button type="button" class="app-sidebar__toggle" aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded="true">
+            <span class="sidebar-icon" aria-hidden="true">‹</span>
+        </button>
+
         {{-- notification --}}
-        @if ($role === 2 || $role === 3 || $role === 4 || $role === 5)
+        @if (in_array($role, [2, 3, 4], true))
              <button type="button"
             class="notifications-trigger app-sidebar__notifications btn btn-light btn-sm rounded-circle"
                 aria-label="Open notifications"
@@ -47,65 +51,49 @@
 
     <div class="app-sidebar__body card-body content-scroll">
         <ul class="nav flex-column ">
-            {{-- 1=admin 2=dean 3=asst. dean 4=faculty 5=Programhead --}}
+            {{-- 1=admin 2=dean 3=faculty 4=Program Head --}}
 
             {{-- for admin --}}
            @if ($role === 1 )
-                <li class="nav-item"><a class="nav-link {{ request()->routeIs('dashboard') ? 'active fw-bold' : '' }}" href="{{ route('dashboard') }}">📊Dashboard</a></li>
-                <li class="nav-item"><a class="nav-link {{ request()->routeIs('users.index') ? 'active fw-bold' : '' }}" href="{{ route('users.index') }}">👥Users</a></li>
-                <li class="nav-item"><a class="nav-link {{ request()->routeIs('college') ? 'active fw-bold' : '' }}" href= "{{ route('college') }}">🏫Colleges</a></li>
-                <li class="nav-item"><a class="nav-link {{ request()->routeIs('settings') ? 'active fw-bold' : '' }}" href="{{ route('settings') }}">⚙️Settings</a></li>
-                {{-- for dean/asst dean--}}
+                <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('dashboard') ? 'active fw-bold' : '' }}" href="{{ route('dashboard') }}" aria-label="Dashboard" title="Dashboard"><span class="sidebar-icon" aria-hidden="true">📊</span><span class="sidebar-label">Dashboard</span></a></li>
+                <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('users.index') ? 'active fw-bold' : '' }}" href="{{ route('users.index') }}" aria-label="Users" title="Users"><span class="sidebar-icon" aria-hidden="true">👥</span><span class="sidebar-label">Users</span></a></li>
+                <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('college') ? 'active fw-bold' : '' }}" href="{{ route('college') }}" aria-label="Colleges" title="Colleges"><span class="sidebar-icon" aria-hidden="true">🏫</span><span class="sidebar-label">Colleges</span></a></li>
+                <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('settings') ? 'active fw-bold' : '' }}" href="{{ route('settings') }}" aria-label="Settings" title="Settings"><span class="sidebar-icon" aria-hidden="true">⚙️</span><span class="sidebar-label">Settings</span></a></li>
+                {{-- for dean --}}
             @elseif ($role === 2)
             {{-- dashboard --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('dashboard') ? 'active fw-bold' : '' }}" href="{{ route('dashboard') }}"> 📊Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('dashboard') ? 'active fw-bold' : '' }}" href="{{ route('dashboard') }}" aria-label="Dashboard" title="Dashboard"><span class="sidebar-icon" aria-hidden="true">📊</span><span class="sidebar-label">Dashboard</span></a></li>
             {{-- users --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('users.index') ? 'active fw-bold' : '' }}" href={{ route('users.index') }}>👥Users</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('users.index') ? 'active fw-bold' : '' }}" href="{{ route('users.index') }}" aria-label="Users" title="Users"><span class="sidebar-icon" aria-hidden="true">👥</span><span class="sidebar-label">Users</span></a></li>
             {{-- mysched --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('rooms.index') ? 'active fw-bold' : '' }}" href="{{ route('rooms.index') }}">🏙Rooms and Buildings</a></li>
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('myschedule') ? 'active fw-bold' : '' }}" href="{{ route('myschedule') }}">📆My Schedule and Attendance</a></li>
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('schedules') ? 'active fw-bold' : '' }}" href="{{ route('schedules') }}">✏️Create Schedules</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('rooms.index') ? 'active fw-bold' : '' }}" href="{{ route('rooms.index') }}" aria-label="Rooms and Buildings" title="Rooms and Buildings"><span class="sidebar-icon" aria-hidden="true">🏙️</span><span class="sidebar-label">Rooms and Buildings</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('myschedule') ? 'active fw-bold' : '' }}" href="{{ route('myschedule') }}" aria-label="My Schedule and Attendance" title="My Schedule and Attendance"><span class="sidebar-icon" aria-hidden="true">📆</span><span class="sidebar-label">My Schedule and Attendance</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('schedules') ? 'active fw-bold' : '' }}" href="{{ route('schedules') }}" aria-label="Create Schedules" title="Create Schedules"><span class="sidebar-icon" aria-hidden="true">✏️</span><span class="sidebar-label">Create Schedules</span></a></li>
             {{-- Subjects --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('course') ? 'active fw-bold' : '' }}" href="{{ route ('course') }}">📚Subject</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('course') ? 'active fw-bold' : '' }}" href="{{ route('course') }}" aria-label="Subject" title="Subject"><span class="sidebar-icon" aria-hidden="true">📚</span><span class="sidebar-label">Subject</span></a></li>
             {{-- schedule --}}
            {{-- College --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('programs') || request()->routeIs('programs.index') ? 'active fw-bold' : '' }}" href="{{ route('programs') }}">🎓Programs</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('programs') || request()->routeIs('programs.index') ? 'active fw-bold' : '' }}" href="{{ route('programs') }}" aria-label="Programs" title="Programs"><span class="sidebar-icon" aria-hidden="true">🎓</span><span class="sidebar-label">Programs</span></a></li>
             {{-- settings --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('settings') || request()->is('settings*') ? 'active fw-bold' : '' }}" href="{{ route('settings') }}">⚙️Settings</a></li>
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('reports') ? 'active fw-bold' : '' }}" href="{{ route('reports') }}">📋Reports</a></li>
-
-            @elseif ($role === 3)
-            {{-- Asst Dean --}}
-                        <li class="nav-item"><a class="nav-link {{ request()->routeIs('dashboard') ? 'active fw-bold' : '' }}" href="{{ route('dashboard') }}">📊Dashboard</a></li>
-            {{-- users --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('users.index') ? 'active fw-bold' : '' }}" href={{ route('users.index') }}>👥Users</a></li>
-            {{-- mysched --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('myschedule') ? 'active fw-bold' : '' }}" href="{{ route('myschedule') }}">📆My Schedule and Attendance</a></li>
-            {{-- Subjects --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('course') ? 'active fw-bold' : '' }}" href="{{ route ('course') }}">📚Subject</a></li>
-            {{-- schedule --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('schedules') ? 'active fw-bold' : '' }}" href="{{ route('schedules') }}">✏️Create Schedules</a></li>
-           {{-- College --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('programs') ? 'active fw-bold' : '' }}" href="{{ route('programs') }}">🎓Programs</a></li>
-            {{-- settings --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('settings') || request()->is('settings*') ? 'active fw-bold' : '' }}" href="{{ route('settings') }}">⚙️Settings</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('settings') || request()->is('settings*') ? 'active fw-bold' : '' }}" href="{{ route('settings') }}" aria-label="Settings" title="Settings"><span class="sidebar-icon" aria-hidden="true">⚙️</span><span class="sidebar-label">Settings</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('reports') ? 'active fw-bold' : '' }}" href="{{ route('reports') }}" aria-label="Reports" title="Reports"><span class="sidebar-icon" aria-hidden="true">📋</span><span class="sidebar-label">Reports</span></a></li>
 
             {{-- for faculty and head--}}
-        @elseif ($role === 4)
+        @elseif ($role === 3)
             {{-- dashboard --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('dashboard') ? 'active fw-bold' : '' }}" href="{{ route('dashboard') }}">📊Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('dashboard') ? 'active fw-bold' : '' }}" href="{{ route('dashboard') }}" aria-label="Dashboard" title="Dashboard"><span class="sidebar-icon" aria-hidden="true">📊</span><span class="sidebar-label">Dashboard</span></a></li>
             {{-- mysched --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('myschedule') ? 'active fw-bold' : '' }}" href="{{ route('myschedule') }}">📆My Schedule and Attendance</a></li>
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('settings') ? 'active fw-bold' : '' }}" href="{{ route('settings') }}">⚙️Settings</a></li>
-        @elseif ($role === 5)
-        <li class="nav-item"><a class="nav-link {{ request()->routeIs('dashboard') ? 'active fw-bold' : '' }}" href="{{ route('dashboard') }}">📊Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('myschedule') ? 'active fw-bold' : '' }}" href="{{ route('myschedule') }}" aria-label="My Schedule and Attendance" title="My Schedule and Attendance"><span class="sidebar-icon" aria-hidden="true">📆</span><span class="sidebar-label">My Schedule and Attendance</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('settings') ? 'active fw-bold' : '' }}" href="{{ route('settings') }}" aria-label="Settings" title="Settings"><span class="sidebar-icon" aria-hidden="true">⚙️</span><span class="sidebar-label">Settings</span></a></li>
+        @elseif ($role === 4)
+        <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('dashboard') ? 'active fw-bold' : '' }}" href="{{ route('dashboard') }}" aria-label="Dashboard" title="Dashboard"><span class="sidebar-icon" aria-hidden="true">📊</span><span class="sidebar-label">Dashboard</span></a></li>
             {{-- mysched --}}
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('myschedule') ? 'active fw-bold' : '' }}" href="{{ route('myschedule') }}">📆My Schedule and Attendance</a></li>
-            <li class="nav-item"><a class="nav-link {{ request()->routeIs('settings') ? 'active fw-bold' : '' }}" href="{{ route('settings') }}">⚙️Settings</a></li>
-        <li class="nav-item"><a class="nav-link {{ request()->routeIs('reports') ? 'active fw-bold' : '' }}" href="{{ route('reports') }}">📋Reports</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('myschedule') ? 'active fw-bold' : '' }}" href="{{ route('myschedule') }}" aria-label="My Schedule and Attendance" title="My Schedule and Attendance"><span class="sidebar-icon" aria-hidden="true">📆</span><span class="sidebar-label">My Schedule and Attendance</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('settings') ? 'active fw-bold' : '' }}" href="{{ route('settings') }}" aria-label="Settings" title="Settings"><span class="sidebar-icon" aria-hidden="true">⚙️</span><span class="sidebar-label">Settings</span></a></li>
+        <li class="nav-item"><a class="nav-link app-sidebar__nav-link {{ request()->routeIs('reports') ? 'active fw-bold' : '' }}" href="{{ route('reports') }}" aria-label="Reports" title="Reports"><span class="sidebar-icon" aria-hidden="true">📋</span><span class="sidebar-label">Reports</span></a></li>
             @else
             
-            <li class="nav-item"><a class="nav-link" href="/">⏻Logout</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link" href="/" aria-label="Logout" title="Logout"><span class="sidebar-icon" aria-hidden="true">⏻</span><span class="sidebar-label">Logout</span></a></li>
             @endif
         </ul>
     </div>
@@ -116,18 +104,21 @@
 @endphp
 
 @if(session('logged_in'))
-    <div class="text-center mb-2" style="font-size: .85rem; color:#6c757d;">
+    <div class="app-sidebar__term text-center mb-2" style="font-size: .85rem; color:#6c757d;">
+        <span class="sidebar-icon" aria-hidden="true">📅</span>
+        <div class="sidebar-label">
         @if($latestSemyr)
             <div><strong>{{ $latestSemyr->school_year }}</strong></div>
             <div>{{ $latestSemyr->semester }}</div>
         @else
             <div>School year / semester not set</div>
         @endif
+        </div>
     </div>
 @endif
 
 <div class="btn btn-outline-dark w-100 nav-item text-center">
-    <a class="nav-link {{ request()->routeIs('profile') ? 'active fw-bold' : '' }}" href="{{ route('profile') }}">👤Profile</a>
+    <a class="nav-link app-sidebar__nav-link {{ request()->routeIs('profile') ? 'active fw-bold' : '' }}" href="{{ route('profile') }}" aria-label="Profile" title="Profile"><span class="sidebar-icon" aria-hidden="true">👤</span><span class="sidebar-label">Profile</span></a>
 </div>
 
     {{-- log out --}}
@@ -135,7 +126,7 @@
         <div class="app-sidebar__footer " style="margin-bottom: 5rem;">
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button type="submit" class="btn btn-outline-danger w-100">⏻Logout</button>
+                <button type="submit" class="btn btn-outline-danger w-100 app-sidebar__logout" aria-label="Logout" title="Logout"><span class="sidebar-icon" aria-hidden="true">⏻</span><span class="sidebar-label">Logout</span></button>
             </form>
         </div>
     @endif
@@ -156,6 +147,7 @@
         display:flex;
         flex-direction:column;
         box-shadow: 0 12px 30px rgba(20, 42, 55, 0.06);
+        transition: width 0.2s ease, padding 0.2s ease;
     }
 
     body > .app-sidebar + * {
@@ -165,7 +157,7 @@
 
     .app-sidebar__header{
         display:flex;
-        align-items:flex-start;
+        align-items:center;
         justify-content:space-between;
         gap:12px;
         margin-bottom:16px;
@@ -179,7 +171,7 @@
         width:calc(100% - 260px);
     }
 
-    .app-sidebar__brand{margin-bottom:12px;}
+    .app-sidebar__brand{margin-bottom:0;}
     .app-sidebar__brand-link{
         font-weight:800;
         font-size:1.25rem;
@@ -188,6 +180,34 @@
         letter-spacing: 0.03em;
     }
     .app-sidebar__user{font-size:.85rem;color: var(--college-muted); margin-top:4px;}
+    .app-sidebar__toggle{
+        position:absolute;
+        top:50%;
+        right:0;
+        transform:translateY(-50%);
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        width:28px;
+        height:140px;
+        flex:0 0 auto;
+        padding:0;
+        border:1px solid rgba(46,111,181,0.16);
+        border-right:0;
+        border-radius:14px 0 0 14px;
+        background:linear-gradient(135deg, rgba(47,143,98,0.1), rgba(46,111,181,0.1));
+        color:var(--college-green-deep);
+        cursor:pointer;
+        font-size:1.35rem;
+        line-height:1;
+    }
+    .app-sidebar__toggle:hover{
+        box-shadow:0 0 0 2px rgba(243,214,93,0.16), 0 5px 14px rgba(46,111,181,0.16);
+    }
+    .app-sidebar__toggle:focus-visible{
+        outline:3px solid rgba(46,111,181,0.35);
+        outline-offset:2px;
+    }
     .app-sidebar__notifications{
         width:36px;
         height:36px;
@@ -200,6 +220,24 @@
     .notification-icon{
         display:inline-block;
         line-height:1;
+    }
+    .app-sidebar__nav-link,
+    .app-sidebar__logout{
+        display:flex;
+        align-items:center;
+        gap:12px;
+    }
+    .sidebar-icon{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        width:24px;
+        min-width:24px;
+        font-size:1.1rem;
+        line-height:1;
+    }
+    .app-sidebar__nav-link .sidebar-label{
+        min-width:0;
     }
     .app-sidebar__notifications:focus-visible{
         outline:3px solid rgba(46,111,181,0.35);
@@ -225,6 +263,68 @@
         box-shadow: 0 0 0 2px rgba(243,214,93,0.16), 0 12px 22px rgba(47,143,98,0.28), 0 0 22px rgba(46,111,181,0.22);
     }
     .app-sidebar__footer{padding-top:12px;}
+
+    body.sidebar-collapsed .app-sidebar{
+        width:76px !important;
+        padding:16px 8px;
+    }
+    body.sidebar-collapsed .app-sidebar__brand,
+    body.sidebar-collapsed .app-sidebar__user,
+    body.sidebar-collapsed .sidebar-label{
+        display:none !important;
+    }
+    body.sidebar-collapsed .app-sidebar__header{
+        flex-direction:column;
+        justify-content:center;
+        gap:8px;
+    }
+    body.sidebar-collapsed .app-sidebar__body{
+        padding-right:0;
+    }
+    body.sidebar-collapsed .app-sidebar__body .nav-link{
+        justify-content:center;
+        gap:0;
+        padding-left:0.25rem;
+        padding-right:0.25rem;
+    }
+    body.sidebar-collapsed .app-sidebar__term{
+        display:flex;
+        justify-content:center;
+    }
+    body.sidebar-collapsed .app-sidebar .btn-outline-dark{
+        padding-left:0.25rem;
+        padding-right:0.25rem;
+    }
+    body.sidebar-collapsed .app-sidebar__footer{
+        margin-bottom:0 !important;
+    }
+    body.sidebar-collapsed .app-sidebar__logout{
+        justify-content:center;
+        gap:0;
+        padding-left:0.25rem;
+        padding-right:0.25rem;
+    }
+    body.sidebar-collapsed .page-content,
+    body.sidebar-collapsed .app-shell__content{
+        margin-left:76px;
+        width:calc(100% - 76px);
+    }
+    body.sidebar-collapsed > .app-sidebar + *{
+        margin-left:76px;
+        width:calc(100% - 76px);
+    }
+
+    @media (min-width: 768px){
+        body.sidebar-collapsed .profile-sidebar-column{
+            flex:0 0 92px;
+            max-width:92px;
+        }
+        body.sidebar-collapsed .profile-content-column{
+            flex:1 0 0;
+            width:calc(100% - 92px);
+            max-width:calc(100% - 92px);
+        }
+    }
 
     body[data-theme="dark"] {
         background: #0b1220;
@@ -254,6 +354,12 @@
 
     body[data-theme="dark"] .app-sidebar__notifications .notification-icon {
         filter: none;
+    }
+
+    body[data-theme="dark"] .app-sidebar__toggle{
+        background:linear-gradient(135deg, rgba(47,143,98,0.2), rgba(46,111,181,0.2));
+        border-color:rgba(148,163,184,0.24);
+        color:#e2e8f0;
     }
 
     body[data-theme="dark"] .app-sidebar .btn-outline-dark {
@@ -391,8 +497,15 @@
     @media (max-width: 767.98px){
         /* keep sidebar content visible when included on mobile pages */
         .app-sidebar{display:block; position:relative; width:100%; height:auto; border-right:none; padding:12px;}
+        .app-sidebar__toggle{
+            top:12px;
+            right:0;
+            transform:none;
+            height:100px;
+        }
         .app-sidebar__body{max-height:none; overflow:visible;}
         .app-shell__content{margin-left:0; width:100%;}
+        body.sidebar-collapsed .app-shell__content{margin-left:0 !important; width:100% !important;}
         body > .app-sidebar + * {
             margin-left: 0 !important;
             width: 100% !important;
@@ -489,4 +602,49 @@
             });
         });
     });
+</script>
+
+<script>
+    if (!window.appSidebarCollapseInitialized) {
+        window.appSidebarCollapseInitialized = true;
+
+        const storageKey = 'rfinside.sidebar-collapsed';
+        let isCollapsed = false;
+
+        try {
+            isCollapsed = window.localStorage.getItem(storageKey) === 'true';
+        } catch (error) {
+            console.warn('Sidebar preference could not be loaded.', error);
+        }
+
+        function updateSidebarState() {
+            document.body.classList.toggle('sidebar-collapsed', isCollapsed);
+            document.querySelectorAll('.app-sidebar__toggle').forEach(function (button) {
+                button.setAttribute('aria-expanded', String(!isCollapsed));
+                button.setAttribute('aria-label', isCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
+                button.title = isCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+                button.querySelector('.sidebar-icon').textContent = isCollapsed ? '›' : '‹';
+            });
+        }
+
+        updateSidebarState();
+
+        document.addEventListener('click', function (event) {
+            const toggle = event.target instanceof Element
+                ? event.target.closest('.app-sidebar__toggle')
+                : null;
+
+            if (!toggle) return;
+
+            isCollapsed = !isCollapsed;
+
+            try {
+                window.localStorage.setItem(storageKey, String(isCollapsed));
+            } catch (error) {
+                console.warn('Sidebar preference could not be saved.', error);
+            }
+
+            updateSidebarState();
+        });
+    }
 </script>

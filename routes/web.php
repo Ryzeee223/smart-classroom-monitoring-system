@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use App\Models\Schedule;
 use App\Models\semyr;
 use App\Models\Report;
+use App\Models\users;
 use App\Http\Controllers\ReportController;
 
 
@@ -20,26 +21,25 @@ Route::get('/', function () {
 Route::post('/', [App\Http\Controllers\Auth\LoginController::class, 'login'])->name('login');
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
 
-// {{-- 1=admin 2=dean 3=asst. dean 4=faculty 5=Programhead --}}
+// {{-- 1=admin 2=dean 3=faculty 4=Programhead --}}
 Route::get('/dashboard', function () {
-    if (!session('logged_in') || !in_array((int) session('user_role'), [1, 2, 3, 4, 5], true)) {
+    if (!session('logged_in') || !in_array((int) session('user_role'), [1, 2, 3, 4], true)) {
         return redirect('/');
     }
-
     $userRole = (int) (session('user_role') ?? 0);
     $currentUserId = session('user_id') ?? auth()->id();
     $currentUser = \App\Models\users::find($currentUserId);
     $userCollegeId = $currentUser ? (int) $currentUser->college_id : (int) (session('college_id') ?? 0);
 
     // Scope recent faculty and counts to the logged-in user's college when available
-    if (in_array($userRole, [2, 3], true) && $userCollegeId > 0) {
-        $recent_faculty = \App\Models\users::whereIn('role', [2, 3, 4, 5])
+    if ($userRole === 2 && $userCollegeId > 0) {
+        $recent_faculty = \App\Models\users::whereIn('role', [2, 3, 4])
             ->where('college_id', $userCollegeId)
             ->latest('created_at')
             ->take(5)
             ->get();
 
-        $faculty_count = \App\Models\users::whereIn('role', [2, 3, 4, 5])
+        $faculty_count = \App\Models\users::whereIn('role', [2, 3, 4])
             ->where('acc_status', 1)
             ->where('college_id', $userCollegeId)
             ->count();
@@ -48,10 +48,10 @@ Route::get('/dashboard', function () {
             ->where('college_id', $userCollegeId)
             ->count();
 
-        // Leave requests are only visible to Dean (2) and Assistant Dean (3) and scoped by college
+        // Leave requests are scoped to the Dean's college.
         $requests = \Illuminate\Support\Facades\DB::table('requests')
             ->join('users', 'users.id', '=', 'requests.user_id')
-            ->whereIn('users.role', [2, 3, 4, 5])
+            ->whereIn('users.role', [2, 3, 4])
             ->where('users.college_id', $userCollegeId)
             ->where('requests.status', 'pending')
             ->select(
@@ -70,13 +70,13 @@ Route::get('/dashboard', function () {
 
         $req = $requests->groupBy('user_id');
     } else {
-        $recent_faculty = \App\Models\users::whereIn('role', [2, 3, 4, 5])
+        $recent_faculty = \App\Models\users::whereIn('role', [2, 3, 4])
             ->when($userCollegeId > 0, fn ($query) => $query->where('college_id', $userCollegeId))
             ->latest('created_at')
             ->take(5)
             ->get();
 
-        $faculty_count = \App\Models\users::whereIn('role', [2, 3, 4, 5])->where('acc_status', 1)->count();
+        $faculty_count = \App\Models\users::whereIn('role', [2, 3, 4])->where('acc_status', 1)->count();
         $pending_count = \App\Models\users::where('acc_status', 0)->count();
 
         $req = collect();
@@ -85,9 +85,8 @@ Route::get('/dashboard', function () {
     $role_name = match ($userRole) {
         1 => 'Admin',
         2 => 'Dean',
-        3 => 'Assistant Dean',
-        4 => 'Faculty',
-        5 => 'Program Head',
+        3 => 'Faculty',
+        4 => 'Program Head',
         default => 'Unknown',
     };
 
@@ -123,10 +122,10 @@ $schedulesQuery = \App\Models\Schedule::with(['User', 'course', 'room', 'Program
     ->orderBy('start_time', 'asc');
 
 // Role-based scope for today's schedules
-if (in_array($userRole, [2, 3], true)) {
+if ($userRole === 2) {
     $facultyIds = \App\Models\users::where('college_id', $userCollegeId)->pluck('id');
     $schedulesQuery->whereIn('user_id', $facultyIds);
-} elseif (in_array($userRole, [4, 5], true)) {
+} elseif (in_array($userRole, [3, 4], true)) {
     $schedulesQuery->where('user_id', $currentUserId);
 }
 
@@ -253,7 +252,7 @@ Route::get('/schedules', [App\Http\Controllers\schedulecontroller::class, 'index
 Route::get('/myschedule', [App\Http\Controllers\schedulecontroller::class, 'temporary'])->name('myschedule');
 
 Route::get('/myschedule', function () {
-    if (!session('logged_in') || !in_array((int) session('user_role'), [2, 3, 4, 5], true)) {
+    if (!session('logged_in') || !in_array((int) session('user_role'), [2, 3, 4], true)) {
         return redirect('/dashboard');
     }
 

@@ -28,6 +28,7 @@ return new class extends Migration
             $table->string('School_year', 20);
             $table->enum('type', ['temporary', 'permanent']);
             $table->enum('status', ['waiting', 'approved'])->default('approved');
+            $table->integer('units');
             $table->timestamps();
             
         });

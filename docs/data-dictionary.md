@@ -90,6 +90,9 @@ This document describes the database schema defined by the Laravel migrations in
 | `first_name` | varchar(100) | No | - | User first name. |
 | `last_name` | varchar(100) | No | - | User last name. |
 | `middle_name` | varchar(100) | No | - | User middle name. |
+| `Academic_rank` | varchar(100) | Yes | - | User's academic rank. |
+| `educational_attainment` | varchar(150) | Yes | - | User's educational attainment. |
+| `scholarship` | varchar(150) | Yes | - | User's scholarship information. |
 | `employee_ID` | varchar(255) | No | Unique | Employee identifier. |
 | `email` | varchar(100) | No | Unique | Login email. |
 | `profile_picture` | varchar(255) | Yes | - | Profile image path or filename. |
@@ -109,9 +112,8 @@ Role codes currently used by the application:
 |---:|---|
 | 1 | Admin |
 | 2 | Dean |
-| 3 | Assistant Dean |
-| 4 | Faculty |
-| 5 | Program Head |
+| 3 | Faculty |
+| 4 | Program Head |
 
 ### `schedule`
 

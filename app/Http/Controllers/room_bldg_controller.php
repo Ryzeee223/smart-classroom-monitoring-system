@@ -125,16 +125,23 @@ class room_bldg_controller extends Controller
             return redirect('/');
         }
 
-        $userColId = session('college_id');
-        if (!$userColId && session('user_id')) {
-        $user = users::find(session('user_id'));
-        $userColId = $user ? $user->college_id : null;
-    }
-
-        $facultyCount = users::where('college_id', $userColId)->count();
-
         $userId = (int) (session('user_id') ?? 0);
-        $userRole = (int) (session('user_role') ?? 0);
+        $currentUser = $userId ? users::find($userId) : null;
+        $userColId = session('college_id') ?: $currentUser?->college_id;
+        $facultyCount = users::where('college_id', $userColId)->count();
+        $userRole = (int) ($currentUser?->role ?? session('user_role') ?? 0);
+        $fullName = trim(implode(' ', array_filter([
+            $currentUser?->first_name,
+            $currentUser?->middle_name,
+            $currentUser?->last_name,
+        ])));
+        $roleName = match ($userRole) {
+            1 => 'Admin',
+            2 => 'Dean',
+            3 => 'Faculty',
+            4 => 'Program Head',
+            default => 'Unknown',
+        };
         $today = Carbon::now();
         $todayDate = $today->toDateString();
         $todayFull = $today->format('l');
@@ -154,9 +161,9 @@ class room_bldg_controller extends Controller
                     ->orWhereRaw('LOWER(day) LIKE ?', ['%' . strtolower($todayShort) . '%']);
             });
 
-        if (in_array($userRole, [2, 3], true)) {
+        if ($userRole === 2) {
             $scheduleQuery->whereHas('User', fn ($query) => $query->where('college_id', $userColId));
-        } elseif (in_array($userRole, [4, 5], true)) {
+        } elseif (in_array($userRole, [3, 4], true)) {
             $scheduleQuery->where('user_id', $userId);
         }
 
@@ -189,6 +196,15 @@ class room_bldg_controller extends Controller
             return $schedule;
         })->filter()->values();
 
-        return view('dashboard', compact('buildings', 'rooms', 'countRoom', 'occupiedRooms', 'facultyCount', 'upcomingClasses'));
+        return view('dashboard', compact(
+            'buildings',
+            'rooms',
+            'countRoom',
+            'occupiedRooms',
+            'facultyCount',
+            'upcomingClasses',
+            'fullName',
+            'roleName'
+        ));
     }
 }

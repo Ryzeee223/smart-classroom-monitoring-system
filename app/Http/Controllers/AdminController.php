@@ -17,7 +17,7 @@ class AdminController extends Controller
     public function index()
     {
         // Admin-level users can manage all account roles.
-        // Role mapping: 1=Admin, 2=Dean, 3=Assistant Dean, 4=Faculty, 5=Program Head
+        // Role mapping: 1=Admin, 2=Dean, 3=Faculty, 4=Program Head
 
         $sessionRole = (int) (session('user_role') ?? 0);
         $collegeId = session('college_id');
@@ -25,8 +25,8 @@ class AdminController extends Controller
             $collegeId = User::query()->where('id', session('user_id'))->value('college_id');
         }
 
-        $account_usersQuery = User::whereIn('role', [1, 2, 3, 4, 5]);
-        $faculty_usersQuery = User::whereIn('role', [2, 3, 4, 5]);
+        $account_usersQuery = User::whereIn('role', [1, 2, 3, 4]);
+        $faculty_usersQuery = User::whereIn('role', [2, 3, 4]);
 
         // Non-admins should only see users from their own college
         if ($sessionRole !== 1 && $collegeId) {
@@ -58,9 +58,12 @@ public function store(Request $request)
             'employee_ID' => 'required|string|max:255|unique:users,employee_ID',
             'email' => 'required|email|max:100|unique:users,email',
             'password' => 'required|string|min:8',
-            'role' => 'required|integer',
+            'role' => 'required|integer|in:1,2,3,4',
             'college_id' => 'required|exists:college,id',
             'RFID_code' => 'nullable|string|max:50|unique:users,RFID_code',
+            'Academic_rank' => 'nullable|string|max:100',
+            'educational_attainment' => 'nullable|string|max:150',
+            'scholarship' => 'nullable|string|max:150',
         ]);
 
 
@@ -71,6 +74,9 @@ public function store(Request $request)
             'middle_name' => $request->middle_name,
             'employee_ID' => $request->employee_ID,
             'role' => $request->role,
+            'Academic_rank' => $request->input('Academic_rank'),
+            'educational_attainment' => $request->input('educational_attainment'),
+            'scholarship' => $request->input('scholarship'),
             'email' => $request->email,
             'password' => bcrypt($request->password),
             'college_id' => $request->college_id,
@@ -197,10 +203,10 @@ public function assignRfid(Request $request)
         $user_id = session('user_id');
         $current_user = User::find($user_id);
         $role_name = $current_user ? $this->getRoleName($current_user->role) : 'Unknown';
-        $recent_faculty = User::where('role', [2,3,4,5])->latest('created_at')->take(5)->get();
-        $faculty_count = User::where('role', [2,3,4,5])->where('acc_status', 1)->count();
-        // Pending accounts (acc_status=0) for faculty-related roles only: 2,3,4,5 (exclude admin role 1)
-        $pending_count = User::whereIn('role', [2, 3, 4, 5])->where('RFID_code', 0)->count();
+        $recent_faculty = User::whereIn('role', [2, 3, 4])->latest('created_at')->take(5)->get();
+        $faculty_count = User::whereIn('role', [2, 3, 4])->where('acc_status', 1)->count();
+        // Pending accounts (acc_status=0) for non-admin roles only.
+        $pending_count = User::whereIn('role', [2, 3, 4])->where('RFID_code', 0)->count();
         
         // Fetch ongoing classes
         $now = Carbon::now();
@@ -253,10 +259,8 @@ public function assignRfid(Request $request)
             case 2:
                 return 'Dean';
             case 3:
-                return 'Assistant Dean';
-            case 4:
                 return 'Faculty';
-            case 5:
+            case 4:
                 return 'Program Head';
             default:
                 return 'Unknown';

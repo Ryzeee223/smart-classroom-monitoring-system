@@ -39,7 +39,6 @@ class LoginController extends Controller
             2 => redirect('/dashboard')->with('success', 'Logged in successfully!'),
             3 => redirect('/dashboard')->with('success', 'Logged in successfully!'),
             4 => redirect('/dashboard')->with('success', 'Logged in successfully!'),
-            5 => redirect('/dashboard')->with('success', 'Logged in successfully!'),
             default => redirect('/')->withErrors(['email' => 'Unknown role.']),
         };
     }

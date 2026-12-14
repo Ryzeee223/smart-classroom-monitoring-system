@@ -15,7 +15,7 @@
 </div>
 
 {{-- Request inbox --}}
-@if(in_array((int)(session('user_role') ?? 0), [2, 3], true))
+@if((int) (session('user_role') ?? 0) === 2)
     <div id="leave-requests-modal-content">
         <p class="text-muted small mb-3">Click a name to view request details.</p>
         <div class="list-group">
@@ -24,7 +24,7 @@
                     $first = $requests->first();
                     $userObj = $first->user ?? null;
                     $requesterName = trim(($userObj->first_name ?? $first->first_name ?? '').' '.($userObj->last_name ?? $first->last_name ?? ''));
-                    $roleMap = [2 => 'Dean', 3 => 'Assistant Dean', 4 => 'Faculty', 5 => 'Program Head'];
+                    $roleMap = [2 => 'Dean', 3 => 'Faculty', 4 => 'Program Head'];
                     $requesterRoleCode = $userObj->role ?? $first->role ?? 0;
                     $requesterRole = $roleMap[(int)$requesterRoleCode] ?? 'Unknown';
                     $collapseId = 'modal-faculty-requests-' . $requesterUserId;

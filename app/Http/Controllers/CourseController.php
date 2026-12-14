@@ -14,7 +14,7 @@ class CourseController extends Controller
         $currentCollegeId = (int) ($currentUser?->college_id ?? 0);
 
         $query = Course::query();
-        if (in_array($sessionRole, [2, 3], true) && $currentCollegeId) {
+        if ($sessionRole === 2 && $currentCollegeId) {
             $query->where('college_id', $currentCollegeId);
         }
 
@@ -28,21 +28,21 @@ class CourseController extends Controller
         $sessionRole = (int) (session('user_role') ?? 0);
         $currentUser = \App\Models\User::find(session('user_id'));
 
-        if (!in_array($sessionRole, [1, 2, 3], true)) {
+        if (!in_array($sessionRole, [1, 2], true)) {
             abort(403);
         }
 
         $request->validate([
             'college_id' => 'required|integer|exists:college,id',
             'course_code' => 'required|string|max:100|unique:courses,course_code',
-            'unit'=> 'required|integer|max:3',
-            'course_name' => 'string, max:100'
+            'units' => 'required|integer|min:1|max:10',
+            'course_name' => 'required|string|max:150|unique:courses,course_name',
         ]);
 
         $collegeId = (int) $request->input('college_id');
 
-        // Prevent forging: dean/assistant dean can only store inside their assigned college
-        if (in_array($sessionRole, [2, 3], true)) {
+        // Prevent forging: the Dean can only store inside their assigned college.
+        if ($sessionRole === 2) {
             $collegeId = (int) ($currentUser?->college_id ?? 0);
             if (!$collegeId) {
                 abort(403, 'No assigned college for your account.');
@@ -53,7 +53,7 @@ class CourseController extends Controller
             'college_id' => $collegeId,
             'course_code' => $request->course_code,
             'course_name' => $request->course_name,
-            'description' => $request->description ?? '',
+            'units' => $request->units,
         ]);
 
         return redirect()->route('course')->with('success', 'Course created successfully.');
@@ -77,16 +77,17 @@ class CourseController extends Controller
         $request->validate([
             'college_id' => 'required|integer|exists:college,id',
             'course_code' => 'required|string|max:100|unique:courses,course_code,' . $id,
+            'units'=> 'required|integer|max:30',
             'course_name' => 'required|string|max:150',
             'description' => 'nullable|string',
         ]);
 
         $course = Course::findOrFail($id);
-        // Prevent forging: keep college_id as the logged-in user's assigned college for dean/assistant dean
+        // Prevent forging: keep college_id as the logged-in Dean's assigned college.
         $collegeId = (int) $request->input('college_id');
         $sessionRole = (int) (session('user_role') ?? 0);
         $currentUser = \App\Models\User::find(session('user_id'));
-        if (in_array($sessionRole, [2, 3], true)) {
+        if ($sessionRole === 2) {
             $collegeId = (int) ($currentUser?->college_id ?? 0);
             if (!$collegeId) {
                 abort(403, 'No assigned college for your account.');
@@ -97,6 +98,7 @@ class CourseController extends Controller
             'college_id' => $collegeId,
             'course_code' => $request->course_code,
             'course_name' => $request->course_name,
+            'units' => $request->units,
             'description' => $request->description ?? '',
         ]);
 

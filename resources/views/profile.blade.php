@@ -14,9 +14,9 @@
     <div class="container">
         <div class="row">
             <div class="row">
-                <div class="col-md-3">@include('sidebar')</div>
+                <div class="col-md-3 profile-sidebar-column">@include('sidebar')</div>
 
-                <div class="col-md-9 mt-5">
+                <div class="col-md-9 mt-5 profile-content-column">
                     @include('partials.feedback-modal')
                     <div class="card shadow-lg">
                         <div class="card-body">
@@ -47,9 +47,8 @@
                                     $roleMap = [
                                         1 => 'Admin',
                                         2 => 'Dean',
-                                        3 => 'Assistant Dean',
-                                        4 => 'Faculty',
-                                        5 => 'Program Head',
+                                        3 => 'Faculty',
+                                        4 => 'Program Head',
                                         
                                     ];
 
@@ -71,15 +70,16 @@
                                     >
                                 </div>
 
-                                <div>
+                                <div class="d-flex flex-row">
                                     <h4 class="mb-1">{{ $user ? ($user->first_name .' '.$user->middle_name .' ' . $user->last_name) : 'Guest' }}</h4>
 
-                                    <div class="text-muted">
+                                    {{-- first row --}}
+                                    <div class="text-muted row mx-auto">
                                         @php
                                                     // Get the college name if the user has a college_id
                                    $currentCollegeId = (int) ($user?->college_id ?? 0);
-                    $currentCollege = $currentCollegeId ? \App\Models\college::find($currentCollegeId) : null;
-                    $currentCollegeName = $currentCollege?->abbreviation ?? '';
+                                    $currentCollege = $currentCollegeId ? \App\Models\college::find($currentCollegeId) : null;
+                                        $currentCollegeName = $currentCollege?->abbreviation ?? '';
                                         @endphp
                                         <div><Strong>College:</Strong>{{$currentCollegeName ?? 'No College Assigned' }}</div>
                                         <div><strong>Employee ID:</strong> {{ $user->employee_ID ?? '-' }}</div>
@@ -87,6 +87,14 @@
                                         <div><strong>Status:</strong> {{ $AccStatus ?? 'Unknown' }}</div>
                                     </div>
                                     
+                                    {{-- second row --}}
+                                    <div class="text-muted row justify-content-end mx-3">
+                                        <div><strong>Academic Rank:</strong> {{ $user->Academic_rank ?? 'Not Assigned' }}</div>
+                                        <div><strong>Educational Attainment:</strong>{{$user->educational_attainment ?? "Not Assigned"}}</div>
+                                        <div><strong>Advisor Class:</strong>{{ $user->Advisory_class ?? "Not Assigned"}}</div>
+                                        <div><strong>No. of Advisees:</strong>{{$user->class_count ?? "Not Assigned"}}</div>
+                                        <div><strong>Scholarship:</strong>{{$user->scholarship ?? "Not Assigned"}}</div>
+                                    </div>
 
                                 </div>
                                 
@@ -181,7 +189,7 @@
                                 });
                             </script>
                             {{-- request form + history --}}
-                            @if(isset($user) && in_array((int) $user->role, [2, 3, 4, 5], true))
+                            @if(isset($user) && in_array((int) $user->role, [2, 3, 4], true))
                                 <div class="mt-4">
                                     <div class="card">
                                         <div class="card-body">

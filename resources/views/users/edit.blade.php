@@ -64,9 +64,8 @@
                                     @php
                                         $roleLabels = [
                                             2 => 'Dean',
-                                            3 => 'Assistant Dean',
-                                            4 => 'Faculty',
-                                            5 => 'Program Head',
+                                            3 => 'Faculty',
+                                            4 => 'Program Head',
                                         ];
                                     @endphp
                                     @foreach($roleLabels as $roleId => $roleName)
@@ -77,16 +76,22 @@
                                 </select>
                             </div>
 
-                            {{-- Academic --}}
+                             {{-- Academic --}}
 <div class="col-md-12">
     <label for="AcademicRank" class="form-label">Academic Rank</label>
-        <input type="text" class="form-control form-control-sm" value="{{ old('Academic Rank', $user->Academic_rank) }}">
-   <br>
-        <label for="Advisoryclass" class="form-label">Advisory Class</label>
-    <input type="text" class="form-control form-control-sm" value="{{ old('Advisory_class', $user->Advisory_class) }}">
+         <input id="AcademicRank" type="text" class="form-control form-control-sm" name="Academic_rank" value="{{ old('Academic_rank', $user->Academic_rank) }}">
     <br>
-    <label for="" class="form-label">Advisory Count</label>
-    <input type="text" class="form-control form-control-sm" value="{{ old('classr_count', $user->class_count) }}">
+         <label for="EducationalAttainment" class="form-label">Educational Attainment</label>
+     <input id="EducationalAttainment" type="text" class="form-control form-control-sm" name="educational_attainment" value="{{ old('educational_attainment', $user->educational_attainment) }}">
+   <br>
+         <label for="scholarship" class="form-label">Scholarship</label>
+     <input id="scholarship" type="text" class="form-control form-control-sm" name="scholarship" value="{{ old('scholarship', $user->scholarship) }}">
+   <br>
+         <label for="Advisoryclass" class="form-label">Advisory Class</label>
+     <input id="Advisoryclass" type="text" class="form-control form-control-sm" name="Advisory_class" value="{{ old('Advisory_class', $user->Advisory_class) }}">
+    <br>
+     <label for="class_count" class="form-label">Advisory Count</label>
+     <input id="class_count" type="number" class="form-control form-control-sm" name="class_count" value="{{ old('class_count', $user->class_count) }}">
 </div>
                             {{-- status --}}
                            <div class="col-md-12">

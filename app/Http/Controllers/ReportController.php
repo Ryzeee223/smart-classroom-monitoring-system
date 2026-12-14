@@ -39,14 +39,14 @@ class ReportController extends Controller
 
         if ($isDean && $currentUser?->college_id) {
             $facultyMembers = users::query()
-                ->whereIn('role', [2, 3, 4, 5])
+                ->whereIn('role', [2, 3, 4])
                 ->where('college_id', $currentUser->college_id)
                 ->orderBy('first_name')
                 ->orderBy('last_name')
                 ->get();
 
             $facultyLoads = Schedule::query()
-                ->with('course:id,unit')
+                ->with('course:id,units')
                 ->whereIn('user_id', $facultyMembers->pluck('id'))
                 ->where('Semester', $currentSemester)
                 ->where('School_year', $currentSchoolYear)
@@ -62,7 +62,7 @@ class ReportController extends Controller
                         $schedule->School_year,
                     ]));
 
-                    return (int) $courseAssignments->sum(fn ($schedule) => $schedule->course?->unit ?? 0);
+                    return (int) $courseAssignments->sum(fn ($schedule) => $schedule->course?->units ?? 0);
                 });
         }
 
@@ -90,9 +90,8 @@ class ReportController extends Controller
             $schedule = $attendance->schedule;
             $roleLabels = [
                 2 => 'Dean',
-                3 => 'Assistant Dean',
-                4 => 'Faculty',
-                5 => 'Program Head',
+                3 => 'Faculty',
+                4 => 'Program Head',
             ];
 
             $startDateTime = $schedule?->start_time
@@ -297,10 +296,10 @@ class ReportController extends Controller
     }
     public function IFL(Request $request)
     {
-        $user = \App\Models\users::find(session('id'));
-        $AcademicRank = $user?->academic_rank ?? 'N/A';
+        $user = \App\Models\users::find(session('user_id'));
+        $AcademicRank = $user?->Academic_rank ?? 'N/A';
         $EducationalAttainment = $user?->educational_attainment ?? 'N/A';
-        $AdvisoryClass = $user?->advisory_class ?? 'N/A';
+        $AdvisoryClass = $user?->Advisory_class ?? 'N/A';
         $Scholarship = $user?->scholarship ?? 'N/A';
 
         $unitscount = Schedule::where('user_id', $user?->id)->sum('units');

@@ -110,8 +110,8 @@ body {
 
                     <label class="form-label form-label-sm">College</label>
 
-                    <select name="college_id" id="collegeSelect" class="form-select form-select-sm" {{ in_array($sessionRole, [2, 3], true) ? 'disabled' : '' }}>
-                        @if(in_array($sessionRole, [2, 3], true))
+                    <select name="college_id" id="collegeSelect" class="form-select form-select-sm" {{ $sessionRole === 2 ? 'disabled' : '' }}>
+                        @if($sessionRole === 2)
                             <option value="{{ $currentCollegeId }}" selected>
                                 {{ $currentCollegeName ?: 'Assigned college' }}
                             </option>
@@ -134,9 +134,9 @@ body {
                         @endif
                     </select>
 
-                    {{-- Dean/Assistant Dean: lock college_id to their assigned college. --}}
+                    {{-- Dean: lock college_id to their assigned college. --}}
                     {{-- Admin: choose the college for the new user. --}}
-                    @if(in_array($sessionRole, [2, 3], true))
+                    @if($sessionRole === 2)
                         <input type="hidden" name="college_id" value="{{ $currentCollegeId }}">
                     @endif
 
@@ -174,11 +174,11 @@ body {
 
 <div class="col-md-6 justify-content-center">
 <label for="eduAttain" class="form-label">Educational Attainment</label>
-<input type="text" class="form-control form-control-sm" placeholder="Enter Educational Attainment">
+<input id="eduAttain" type="text" class="form-control form-control-sm" name="educational_attainment" value="{{ old('educational_attainment') }}" placeholder="Enter Educational Attainment">
 </div>
 <div class="col-md-6 mt-2">
     <label for="acadRank" class="form-label">Academic Rank</label>
-<input type="text" class="form-control form-control-sm" placeholder="Enter Academic Rank (e.g. Instructor I)">
+<input id="acadRank" type="text" class="form-control form-control-sm" name="Academic_rank" value="{{ old('Academic_rank') }}" placeholder="Enter Academic Rank (e.g. Instructor I)">
 </div>
 
 </div>
@@ -194,22 +194,14 @@ body {
                                 $myRole = (int) (session('user_role') ?? 0);
                             @endphp
 
-                                {{-- admin=1||dean=2||asst=3||faculty=4||head=5 --}}
+                                {{-- admin=1||dean=2||faculty=3||head=4 --}}
                             @if($myRole === 1)
-                                {{-- Admin can add: Dean, Assistant Dean, Faculty, Program Head --}}
+                                {{-- Admin can add: Dean --}}
                                 <option selected value="2">Dean</option>
-                                
-                                
-                                
                             @elseif($myRole === 2)
-                                {{-- Dean can add: Assistant Dean, Faculty, Program Head --}}
-                                <option value="3">Assistant Dean</option>
-                                <option value="4">Faculty</option>
-                                <option value="5">Program Head</option>
-                            @elseif($myRole === 3)
-                                {{-- Assistant Dean can add: Faculty, Program Head --}}
-                                <option value="4">Faculty</option>
-                                <option value="5">Program Head</option>
+                                {{-- Dean can add: Faculty, Program Head --}}
+                                <option value="3">Faculty</option>
+                                <option value="4">Program Head</option>
                             @else
                                 {{-- Faculty & Program Head cannot add roles --}}
                             @endif
@@ -336,10 +328,13 @@ body {
                         @forelse($all_users as $user)
                             @php
                                 $uRole = (int) ($user->role ?? 0);
+                                $isDeanSelf = $sessionRole === 2
+                                    && $uRole === 2
+                                    && (int) $user->id === (int) (session('user_id') ?? 0);
                                 $canView = (
                                     $sessionRole === 1
                                         ? $uRole === 2
-                                        : ($sessionRole === 2 ? in_array($uRole, [3,4,5], true) : in_array($uRole, [3,4,5], true))
+                                        : ($sessionRole === 2 && (in_array($uRole, [3,4], true) || $isDeanSelf))
                                 );
                             @endphp
 
@@ -351,9 +346,8 @@ body {
                                     @switch($user->role)
                                         @case(1) Admin @break
                                         @case(2) Dean @break
-                                        @case(3) Assistant Dean @break
-                                        @case(4) Faculty @break
-                                        @case(5) Program Head @break
+                                        @case(3) Faculty @break
+                                        @case(4) Program Head @break
                                         @default Unknown
                                     @endswitch
                                 </td>
@@ -378,17 +372,21 @@ body {
                                     @endif
                                 </td>
                                 <td class="text-center">
+
+                                    {{-- Archive modal --}}
                                     <div class="d-flex align-items-center gap-2">
                                         <button type="button" class="btn btn-sm btn-outline-primary btn-edit" title="Edit" aria-label="Edit"
                                                 data-bs-toggle="modal" data-bs-target="#editUserModal{{ $user->id }}">
                                             ✏️
                                         </button>
 
-                                        <form method="POST" action="{{ route('users.archive', $user->id) }}" onsubmit="return confirm('Archive this user?')" class="m-0">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Archive" aria-label="Archive">🗑</button>
-                                        </form>
+                                        @unless($isDeanSelf)
+                                            <form method="POST" action="{{ route('users.archive', $user->id) }}" onsubmit="return confirm('Archive this user?')" class="m-0">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Archive" aria-label="Archive">🗑</button>
+                                            </form>
+                                        @endunless
                                     </div>
                                 </td>
                             </tr>
@@ -403,12 +401,16 @@ body {
             @foreach($all_users as $user)
                 @php
                     $uRole = (int) ($user->role ?? 0);
+                    $isDeanSelf = $sessionRole === 2
+                        && $uRole === 2
+                        && (int) $user->id === (int) (session('user_id') ?? 0);
                     $canView = $sessionRole === 1
                         ? $uRole === 2
-                        : in_array($uRole, [3, 4, 5], true);
+                        : ($sessionRole === 2 && (in_array($uRole, [3, 4], true) || $isDeanSelf));
                 @endphp
                 @continue(!$canView)
 
+                {{-- Update modal --}}
                 <div class="modal fade" id="editUserModal{{ $user->id }}" tabindex="-1" aria-labelledby="editUserModalLabel{{ $user->id }}" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                         <form method="POST" action="{{ route('users.update', $user->id) }}" class="modal-content">
@@ -438,13 +440,24 @@ body {
                                     </div>
                                     <div class="col-md-6">
                                         <label for="role_{{ $user->id }}" class="form-label">Role</label>
-                                        <select id="role_{{ $user->id }}" name="role" class="form-select" required>
-                                            @foreach([2 => 'Dean', 3 => 'Assistant Dean', 4 => 'Faculty', 5 => 'Program Head'] as $roleId => $roleName)
-                                                <option value="{{ $roleId }}" {{ (int) $user->role === $roleId ? 'selected' : '' }}>{{ $roleName }}</option>
-                                            @endforeach
-                                        </select>
+                                        @if($isDeanSelf)
+                                            <input type="hidden" name="role" value="2">
+                                            <input id="role_{{ $user->id }}" type="text" class="form-control" value="Dean" readonly>
+                                        @else
+                                            <select id="role_{{ $user->id }}" name="role" class="form-select" required>
+                                                @foreach([2 => 'Dean', 3 => 'Faculty', 4 => 'Program Head'] as $roleId => $roleName)
+                                                    <option value="{{ $roleId }}" {{ (int) $user->role === $roleId ? 'selected' : '' }}>{{ $roleName }}</option>
+                                                @endforeach
+                                            </select>
+                                        @endif
                                     </div>
+
                                     <div class="col-md-6">
+                                        <label for="role_{{ $user->id }}" class="form-label">Advisory Class</label>
+                                        <input type="text" id="role_{{ $user->id }}" class="form-control">
+                                    </div>
+
+                                    <div class="col-md-12">
                                         <label for="acc_status_{{ $user->id }}" class="form-label">Status</label>
                                         <select id="acc_status_{{ $user->id }}" name="acc_status" class="form-select">
                                             @php
@@ -463,7 +476,11 @@ body {
                                     </div>
                                     <div class="col-12">
                                         <label for="Academic_rank_{{ $user->id }}" class="form-label">Academic Rank</label>
-                                        <input id="Academic_rank_{{ $user->id }}" type="text" class="form-control" name="Academic_rank" value="{{ $user->Academic_rank }}">
+                                        <input id="Academic_rank_{{ $user->id }}" type="text" class="form-control" name="Academic_rank" value="{{ old('Academic_rank', $user->Academic_rank) }}">
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="educational_attainment_{{ $user->id }}" class="form-label">Educational Attainment</label>
+                                        <input id="educational_attainment_{{ $user->id }}" type="text" class="form-control" name="educational_attainment" value="{{ old('educational_attainment', $user->educational_attainment) }}">
                                     </div>
                                     <div class="col-md-8">
                                         <label for="Advisory_class_{{ $user->id }}" class="form-label">Advisory Class</label>
@@ -472,6 +489,15 @@ body {
                                     <div class="col-md-4">
                                         <label for="class_count_{{ $user->id }}" class="form-label">Advisory Count</label>
                                         <input id="class_count_{{ $user->id }}" type="number" class="form-control" name="class_count" value="{{ $user->class_count }}">
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label for="advisee_count_{{ $user->id }}" class="form-label">No. of Advisees</label>
+                                        <input id="advisee_count_{{ $user->id }}" type="number" class="form-control" name="advisee_count" value="{{ $user->advisee_count }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="scholarship_{{ $user->id }}" class="form-label">Scholarship</label>
+                                        <input id="scholarship_{{ $user->id }}" type="text" class="form-control" name="scholarship" value="{{ old('scholarship', $user->scholarship) }}">
                                     </div>
                                 </div>
                             </div>

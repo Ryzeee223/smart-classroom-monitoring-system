@@ -355,7 +355,7 @@ while ($startTime <= $endTimeLimit) {
                                         <select class="form-select" name="Course" id="scheduleCourse" required>
                                             <option value="">Select Subject</option>
                                             @foreach($courses as $course)
-                                                <option value="{{ $course->id }}">({{ $course->course_code }}) {{ $course->course_name }} <span class="mb-10">Unit: {{$course->unit}}</span></option>
+                                                <option value="{{ $course->id }}">({{ $course->course_code }}) {{ $course->course_name }} - Units: {{ $course->units }}</option>
                                             @endforeach
                                         </select>
                                     </div>

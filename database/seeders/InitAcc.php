@@ -61,24 +61,12 @@ class InitAcc extends Seeder
 
     ]);
     users::create([
-        'first_name' => 'John Paul',
-        'last_name' => 'Castillo',
-        'middle_name' => 'M.',
-        'employee_ID' => '33-3333',
-        'college_id' => '2',
-        'role' => '3',
-        'email' => 'asstdean@local',
-        'password' => Hash::make ('admin123'),
-
-    ]);
-
-    users::create([
         'first_name' => 'Kerby',
         'last_name' => 'Palamo',
         'middle_name' => 'M.',
         'employee_ID' => '44-4444',
         'college_id' => '2',
-        'role' => '4',
+        'role' => '3',
         'email' => 'faculty@local',
         'password' => Hash::make ('admin123'),
 
@@ -89,7 +77,7 @@ class InitAcc extends Seeder
         'middle_name' => 'M.',
         'employee_ID' => '55-5555',
         'college_id' => '2',
-        'role' => '5',
+        'role' => '4',
         'email' => 'Programhead@local',
         'password' => Hash::make ('admin123'),
     ]);
@@ -103,7 +91,7 @@ class InitAcc extends Seeder
             'college_id' => 2,
             'course_code' => 'IT101',
             'course_name' => 'Introduction to Programming',
-            'unit' => '2'
+            'units' => '2'
         ]);
 
         programs::create([

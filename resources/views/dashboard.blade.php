@@ -52,6 +52,35 @@ body {
     padding: 1rem 1.25rem;
 }
 
+.dashboard-welcome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid rgba(46, 111, 181, 0.12);
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.98), rgba(223,238,251,0.78));
+    box-shadow: var(--shadow-soft);
+}
+
+.dashboard-welcome__title {
+    margin: 0;
+    color: var(--college-green-deep);
+    font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+    font-weight: 800;
+}
+
+.dashboard-welcome__role {
+    flex-shrink: 0;
+    padding: 0.5rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(47, 143, 98, 0.1);
+    color: var(--college-green-deep);
+    font-weight: 700;
+}
+
 .dashboard-container .stats-card {
     min-height: 160px;
     background: linear-gradient(135deg, rgba(255,255,255,0.98), rgba(243,247,255,0.90));
@@ -290,18 +319,41 @@ body[data-theme="dark"] .dashboard-container .alert-light {
     border-color: rgba(47,143,98,0.4);
     color: #e2e8f0;
 }
+
+body[data-theme="dark"] .dashboard-welcome {
+    border-color: rgba(148, 163, 184, 0.2);
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(31, 55, 74, 0.9));
+}
+
+body[data-theme="dark"] .dashboard-welcome__title,
+body[data-theme="dark"] .dashboard-welcome__role {
+    color: #e2e8f0;
+}
+
+@media (max-width: 575.98px) {
+    .dashboard-welcome {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 1rem 1.1rem;
+    }
+}
 </style>
 
         <!-- nav bar -->
     @include('sidebar')
-    
 
 <main role="main" class="page-content">
+
+
             @php
                 $role = (int) (session('user_role') ?? 0);
             @endphp
             <div class="container-fluid dashboard-container px-4">
-                
+                <header class="dashboard-welcome">
+                    <h1 class="dashboard-welcome__title">Welcome, {{ $fullName ?: 'User' }}</h1>
+                    <span class="dashboard-welcome__role">{{ $roleName }}</span>
+                </header>
+
                 <div class="mb-2 d-flex justify-content-end " style="radius:10px;">
                     </div>
             <div class="row justify-content-center row-cols-1 row-cols-md-2 row-cols-lg-4 g-4 mb-5">
@@ -329,7 +381,7 @@ body[data-theme="dark"] .dashboard-container .alert-light {
 
                     <div class="card-body d-flex flex-column align-items-center text-center p-4">
                         <h6 class="text-muted mb-2">Faculty</h6>
-                        {{-- Count accounts for: Faculty (4), Program Head (5), Dean (2), Assistant Dean (3) --}}
+                        {{-- Count accounts for: Dean (2), Faculty (3), Program Head (4) --}}
                         <div class="display-4 fw-bold text-primary mb-0">{{ $facultyCount ?? 0 }}</div>
                     </div>
                 </div> 

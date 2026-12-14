@@ -25,10 +25,10 @@ class RequestController extends Controller
         $userRole = $currentUser ? (int) $currentUser->role : (int) (session('user_role') ?? 0);
         $userCollegeId = $currentUser ? (int) $currentUser->college_id : (int) (session('college_id') ?? 0);
 
-        if (in_array($userRole, [2, 3], true) && $userCollegeId > 0) {
+        if ($userRole === 2 && $userCollegeId > 0) {
             $requests = RequestModel::with('user')
                 ->whereHas('user', function ($q) use ($userCollegeId) {
-                    $q->whereIn('role', [2, 3, 4, 5])
+                    $q->whereIn('role', [2, 3, 4])
                       ->where('college_id', '=', $userCollegeId);
                 })
                 ->orderByDesc('created_at')
@@ -71,18 +71,18 @@ public function show($id = null)
         $recent_faculty = collect();
         $pendingTemporarySchedules = collect();
 
-        if (in_array($userRole, [2, 3], true) && $userCollegeId > 0) {
+        if ($userRole === 2 && $userCollegeId > 0) {
             $req = RequestModel::with('user')
                 ->where('status', 'pending')
                 ->whereHas('user', function ($query) use ($userCollegeId) {
-                    $query->whereIn('role', [2, 3, 4, 5])
+                    $query->whereIn('role', [2, 3, 4])
                         ->where('college_id', $userCollegeId);
                 })
                 ->latest()
                 ->get()
                 ->groupBy('user_id');
 
-            $recent_faculty = \App\Models\users::whereIn('role', [2, 3, 4, 5])
+            $recent_faculty = \App\Models\users::whereIn('role', [2, 3, 4])
                 ->where('college_id', $userCollegeId)
                 ->latest('created_at')
                 ->get();
@@ -134,8 +134,8 @@ public function show($id = null)
         $userId = session('user_id');
         $userRole = (int) (session('user_role') ?? 0);
 
-        // Only roles 2,3,4,5 can submit requests
-        if (!in_array($userRole, [2, 3, 4, 5], true)) {
+        // Only Dean, Faculty, and Program Head can submit requests.
+        if (!in_array($userRole, [2, 3, 4], true)) {
             return redirect()->route('profile')->with('success', 'You are not allowed to submit a request.');
         }
 

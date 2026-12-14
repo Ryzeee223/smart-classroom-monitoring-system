@@ -253,10 +253,10 @@
                                                     <div class="row d-flex justify-content-center">
                                                             <div class="col-md-6">
                                                                 <div class="form-label">Academic Rank: {{ $faculty->Academic_rank ?: 'Not recorded' }}</div>
-                                                                <div class="form-label">Educational Attainment: Not recorded</div>
+                                                                <div class="form-label">Educational Attainment: {{ $faculty->educational_attainment ?: 'Not recorded' }}</div>
                                                                 <div class="form-label">Advisory Class: {{ $faculty->Advisory_class ?: 'Not assigned' }}</div>
                                                                 <div class="form-label">No. of Advisees: {{ $faculty->class_count ?? 'Not recorded' }}</div>
-                                                                <div class="form-label">Scholarship: Not recorded</div>
+                                                                <div class="form-label">Scholarship: {{ $faculty->scholarship ?: 'Not recorded' }}</div>
                                                             </div>
 
                                                             <div class="col-md-6">
