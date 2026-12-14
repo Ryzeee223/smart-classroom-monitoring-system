@@ -7,7 +7,7 @@
 
     <?php echo app('Illuminate\Foundation\Vite')(['resources/sass/app.scss', 'resources/js/bootstrap-vendor.js']); ?>
 
-    <title>RFInsiDe - Programs</title>
+    <title>RFInsiDe - Course</title>
 </head>
 <body>
     <?php echo $__env->make('sidebar', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
@@ -59,7 +59,7 @@
                     <div class="card-header">
                         
                         <!-- create -->
-                        <h3 class="card-title mb-0">Add New Program</h3>
+                        <h3 class="card-title mb-0">Add New Course</h3>
                     </div>
                     <div class="card-body">
                          
@@ -93,12 +93,12 @@
     </div>
 
     <div class="mb-3">
-        <label for="program_abbr" class="form-label">Program Abbreviation</label>
+        <label for="program_abbr" class="form-label">Course Abbreviation</label>
         <input type="text" class="form-control" id="program_abbr" name="program_abbr" placeholder="e.g., BSCS, BSED" required>
     </div>
 
     <div class="mb-3">
-        <label for="program_name" class="form-label">Program Name</label>
+        <label for="program_name" class="form-label">Course Name</label>
         <input type="text" class="form-control" id="program_name" name="program_name" placeholder="e.g., Bachelor of Science in Computer Science" required>
     </div>
 
@@ -108,7 +108,7 @@
     </div>
 
     <?php echo csrf_field(); ?>
-    <button type="submit" class="btn btn-primary">Save Program</button>
+    <button type="submit" class="btn btn-primary">Save Course</button>
                         </form>
                     </div>
                 </div>
@@ -117,10 +117,10 @@
                 <!-- list -->
                 <div class="card shadow">
                     <div class="card-header">
-                        <h3 class="card-title mb-0">Existing Programs</h3>
+                        <h3 class="card-title mb-0">Existing Courses</h3>
                     </div>
                     <div class="card-body">
-                        <p>List of Programs currently in the system.</p>
+                        <p>List of Course currently in the system.</p>
                         <ul class="list-group list-group-flush">
 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__empty_1 = true; $__currentLoopData = $programs; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $program): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                             <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -138,7 +138,7 @@
                                 </div>
                             </li>
 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
-                            <li class="list-group-item text-muted">No Program yet.</li>
+                            <li class="list-group-item text-muted">No Course yet.</li>
 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                         </ul>
                     </div>

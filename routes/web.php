@@ -268,6 +268,81 @@ Route::get('/myschedule', function () {
     $todayFull = $today->format('l');
     $todayShort = $today->format('D');
     $activeTerm = Report::activeTerm();
+    $compactScheduleDays = function ($dayValues) {
+        $dayLabels = [
+            'mon' => 'M',
+            'monday' => 'M',
+            'tue' => 'T',
+            'tues' => 'T',
+            'tuesday' => 'T',
+            'wed' => 'W',
+            'wednesday' => 'W',
+            'thu' => 'Th',
+            'thur' => 'Th',
+            'thurs' => 'Th',
+            'thursday' => 'Th',
+            'fri' => 'F',
+            'friday' => 'F',
+            'sat' => 'Sa',
+            'saturday' => 'Sa',
+            'sun' => 'Su',
+            'sunday' => 'Su',
+        ];
+        $dayOrder = [
+            'm' => 0,
+            't' => 1,
+            'w' => 2,
+            'th' => 3,
+            'f' => 4,
+            'sa' => 5,
+            'su' => 6,
+        ];
+        $days = collect($dayValues)
+            ->map(function ($day) use ($dayLabels) {
+                $dayName = trim((string) $day);
+
+                return $dayLabels[strtolower($dayName)] ?? ($dayName !== '' ? $dayName : 'Day not set');
+            })
+            ->unique()
+            ->sortBy(fn ($day) => $dayOrder[strtolower((string) $day)] ?? 7)
+            ->values();
+
+        return $days->count() > 1 ? $days->implode('') : ($days->first() ?? 'Day not set');
+    };
+    $groupedSchedules = $schedules
+        ->groupBy(fn ($schedule) => trim(($schedule->Semester ?? 'N/A') . ' ' . ($schedule->School_year ?? 'N/A')))
+        ->map(function ($termSchedules) use ($compactScheduleDays) {
+            return $termSchedules
+                ->groupBy(function ($schedule) {
+                    if ($schedule->type === 'temporary') {
+                        return 'temporary|' . $schedule->id;
+                    }
+
+                    return implode('|', [
+                        $schedule->course_id,
+                        $schedule->program_id,
+                        $schedule->year_level,
+                        $schedule->section,
+                        $schedule->start_time,
+                        $schedule->end_time,
+                        $schedule->room_id,
+                        $schedule->sched_Status,
+                        $schedule->status,
+                    ]);
+                })
+                ->map(function ($matchingSchedules) use ($compactScheduleDays) {
+                    $schedule = $matchingSchedules->first();
+                    $schedule->setAttribute(
+                        'compact_day',
+                        $schedule->type === 'temporary'
+                            ? null
+                            : $compactScheduleDays($matchingSchedules->pluck('day'))
+                    );
+
+                    return $schedule;
+                });
+        });
+    $displayScheduleCount = $groupedSchedules->sum(fn ($termSchedules) => $termSchedules->count());
     $iflAssignments = collect();
 
     if ($activeTerm) {
@@ -286,7 +361,7 @@ Route::get('/myschedule', function () {
                 $schedule->year_level,
                 $schedule->section,
             ]))
-            ->map(function ($classSchedules) {
+            ->map(function ($classSchedules) use ($compactScheduleDays) {
                 $schedule = $classSchedules->first();
 
                 return [
@@ -294,19 +369,27 @@ Route::get('/myschedule', function () {
                     'program' => $schedule->programs,
                     'year_level' => $schedule->year_level,
                     'section' => $schedule->section,
-                    'meetings' => $classSchedules->map(function ($meeting) {
-                        $time = $meeting->start_time && $meeting->end_time
-                            ? \Illuminate\Support\Carbon::parse($meeting->start_time)->format('g:i A')
-                                . ' - '
-                                . \Illuminate\Support\Carbon::parse($meeting->end_time)->format('g:i A')
-                            : 'Time not set';
+                    'meetings' => $classSchedules
+                        ->groupBy(fn ($meeting) => implode('|', [
+                            $meeting->start_time ?? '',
+                            $meeting->end_time ?? '',
+                            $meeting->room_id ?? '',
+                        ]))
+                        ->map(function ($sameTimeSchedules) use ($compactScheduleDays) {
+                            $meeting = $sameTimeSchedules->first();
+                            $time = $meeting->start_time && $meeting->end_time
+                                ? \Illuminate\Support\Carbon::parse($meeting->start_time)->format('g:i A')
+                                    . ' - '
+                                    . \Illuminate\Support\Carbon::parse($meeting->end_time)->format('g:i A')
+                                : 'Time not set';
 
-                        return [
-                            'time' => $time,
-                            'day' => $meeting->day ?? 'Day not set',
-                            'room' => $meeting->room?->room_name ?? 'Not recorded',
-                        ];
-                    })->unique(fn ($meeting) => implode('|', $meeting))->values(),
+                            return [
+                                'time' => $time,
+                                'day' => $compactScheduleDays($sameTimeSchedules->pluck('day')),
+                                'room' => $meeting->room?->room_name ?? 'Not recorded',
+                            ];
+                        })
+                        ->values(),
                     'units' => (int) ($schedule->course?->fte_units ?? $schedule->units ?? 0),
                 ];
             })
@@ -347,6 +430,8 @@ Route::get('/myschedule', function () {
         'terms',
         'activeTerm',
         'myAttendance',
+        'groupedSchedules',
+        'displayScheduleCount',
         'iflAssignments',
         'iflTotalUnits',
         'iflOverloadUnits'

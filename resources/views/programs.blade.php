@@ -7,7 +7,7 @@
 
     @vite(['resources/sass/app.scss', 'resources/js/bootstrap-vendor.js'])
 
-    <title>RFInsiDe - Programs</title>
+    <title>RFInsiDe - Course</title>
 </head>
 <body>
     @include('sidebar')
@@ -59,7 +59,7 @@
                     <div class="card-header">
                         
                         <!-- create -->
-                        <h3 class="card-title mb-0">Add New Program</h3>
+                        <h3 class="card-title mb-0">Add New Course</h3>
                     </div>
                     <div class="card-body">
                          
@@ -92,12 +92,12 @@
     </div>
 
     <div class="mb-3">
-        <label for="program_abbr" class="form-label">Program Abbreviation</label>
+        <label for="program_abbr" class="form-label">Course Abbreviation</label>
         <input type="text" class="form-control" id="program_abbr" name="program_abbr" placeholder="e.g., BSCS, BSED" required>
     </div>
 
     <div class="mb-3">
-        <label for="program_name" class="form-label">Program Name</label>
+        <label for="program_name" class="form-label">Course Name</label>
         <input type="text" class="form-control" id="program_name" name="program_name" placeholder="e.g., Bachelor of Science in Computer Science" required>
     </div>
 
@@ -107,7 +107,7 @@
     </div>
 
     @csrf
-    <button type="submit" class="btn btn-primary">Save Program</button>
+    <button type="submit" class="btn btn-primary">Save Course</button>
                         </form>
                     </div>
                 </div>
@@ -116,10 +116,10 @@
                 <!-- list -->
                 <div class="card shadow">
                     <div class="card-header">
-                        <h3 class="card-title mb-0">Existing Programs</h3>
+                        <h3 class="card-title mb-0">Existing Courses</h3>
                     </div>
                     <div class="card-body">
-                        <p>List of Programs currently in the system.</p>
+                        <p>List of Course currently in the system.</p>
                         <ul class="list-group list-group-flush">
 @forelse($programs as $program)
                             <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -137,7 +137,7 @@
                                 </div>
                             </li>
 @empty
-                            <li class="list-group-item text-muted">No Program yet.</li>
+                            <li class="list-group-item text-muted">No Course yet.</li>
 @endforelse
                         </ul>
                     </div>

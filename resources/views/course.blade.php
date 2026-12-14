@@ -90,7 +90,7 @@
                                     </div>
                                 </div>
 
-                                <button type="submit" class="btn btn-primary">Add Course</button>
+                                <button type="submit" class="btn btn-primary">Add Subject</button>
 
                                 <div class="modal fade" id="courseConfirmationModal" tabindex="-1" aria-labelledby="courseConfirmationModalLabel" aria-hidden="true">
                                     <div class="modal-dialog">
@@ -104,9 +104,9 @@
                                                 <dl class="row mb-0">
                                                     <dt class="col-sm-4">College</dt>
                                                     <dd class="col-sm-8" id="confirmCourseCollege">-</dd>
-                                                    <dt class="col-sm-4">Course Code</dt>
+                                                    <dt class="col-sm-4">Subject Code</dt>
                                                     <dd class="col-sm-8" id="confirmCourseCode">-</dd>
-                                                    <dt class="col-sm-4">Course Name</dt>
+                                                    <dt class="col-sm-4">Subject Name</dt>
                                                     <dd class="col-sm-8" id="confirmCourseName">-</dd>
                                                     <dt class="col-sm-4">Lecture Units</dt>
                                                     <dd class="col-sm-8" id="confirmLectureUnits">-</dd>
@@ -174,14 +174,14 @@
                 <div class="col-12 col-lg-6">
                     <div class="card shadow">
                         <div class="card-body">
-                            <h5 class="card-title">Course List</h5>
+                            <h5 class="card-title">Subject List</h5>
 
                             <div class="table-responsive">
                                 <table class="table table-sm align-middle">
                                     <thead>
                                         <tr>
                                             <th>Code</th>
-                                            <th>Name</th>
+                                            <th>Description</th>
                                             <th>Lecture Units</th>
                                             <th>Lab Units</th>
                                             <th>FTE Units</th>
@@ -234,11 +234,11 @@
 
                                 <div class="modal-body">
                                     <div class="mb-3">
-                                        <label class="form-label" for="editCourseCode{{ $courseItem->id }}">Course Code</label>
+                                        <label class="form-label" for="editCourseCode{{ $courseItem->id }}">Subject Code</label>
                                         <input type="text" class="form-control" id="editCourseCode{{ $courseItem->id }}" name="course_code" value="{{ $courseItem->course_code }}" required>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label" for="editCourseName{{ $courseItem->id }}">Course Name</label>
+                                        <label class="form-label" for="editCourseName{{ $courseItem->id }}">Description</label>
                                         <input type="text" class="form-control" id="editCourseName{{ $courseItem->id }}" name="course_name" value="{{ $courseItem->course_name }}" required>
                                     </div>
                                     <div class="row g-3 mb-3">

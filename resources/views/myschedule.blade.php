@@ -165,19 +165,10 @@
                             <div class="card-body">
                                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                                     <h4 class="mb-0">My Schedule and Attendance</h4>
-                                    <span class="text-muted">{{ $schedules->count() }} schedule(s)</span>
+                                    <span class="text-muted">{{ $displayScheduleCount }} schedule(s)</span>
                                 </div>
 
-                                @php
-                                    // Group by semester+school year to make the page easier to read.
-                                    $grouped = $schedules->groupBy(function($s){
-                                        return trim(($s->Semester ?? 'N/A').' '.($s->School_year ?? 'N/A'));
-                                    });
-
-                                   
-                                @endphp
-
-                                @forelse($grouped as $groupKey => $groupItems)
+                                @forelse($groupedSchedules as $groupKey => $groupItems)
                                     <div class="schedule-period mb-4">
                                         <div class="schedule-period__header d-flex align-items-center justify-content-between gap-2">
                                             <h6 class="schedule-period__title text-uppercase fw-bold">{{ $groupKey }}</h6>
@@ -206,7 +197,7 @@
                                                                 @if($schedule->type === 'temporary' && $schedule->temporary_date)
                                                                     {{ \Illuminate\Support\Carbon::parse($schedule->temporary_date)->format('D, M j, Y') }}
                                                                 @else
-                                                                    {{ $schedule->day ?? ($schedule->Day ?? 'N/A') }}
+                                                                    {{ $schedule->compact_day ?? ($schedule->day ?? ($schedule->Day ?? 'N/A')) }}
                                                                 @endif
                                                             </td>
                                                             <td>
