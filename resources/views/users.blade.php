@@ -143,13 +143,14 @@ body {
                 </div>
                 {{-- assign rfid --}}
                      <div class="mt-3">
-                    <label class="form-label form-label-sm" for="newUserRfidLabel">Assign RFID</label>
-                    <input type="hidden" name="RFID_code" id="newUserRfidInput" value="{{ old('RFID_code') }}">
+                    @php $newUserRfid = old('_edit_user_id') ? '' : old('RFID_code'); @endphp
+                    <div class="form-label form-label-sm">Assign RFID</div>
+                    <input type="hidden" name="RFID_code" id="newUserRfidInput" data-rfid-input value="{{ $newUserRfid }}">
                     <div class="input-group">
-                        <span class="form-control form-control-sm bg-light font-monospace" id="newUserRfidLabel" aria-live="polite">
-                            {{ old('RFID_code') ?: 'Tap a card on the RFID reader to assign it' }}
+                        <span class="form-control form-control-sm bg-light font-monospace" id="newUserRfidLabel" data-rfid-label aria-live="polite">
+                            {{ $newUserRfid ?: 'Tap a card on the RFID reader to assign it' }}
                         </span>
-                        <button class="btn btn-outline-secondary btn-sm" type="button" id="clearNewUserRfid">Clear</button>
+                        <button class="btn btn-outline-secondary btn-sm" type="button" id="clearNewUserRfid" data-rfid-clear>Clear</button>
                     </div>
                 </div>
                 {{-- basic info --}}
@@ -265,34 +266,68 @@ body {
                     })();
 
                     document.addEventListener('DOMContentLoaded', function () {
-                        const rfidInput = document.getElementById('newUserRfidInput');
-                        const rfidLabel = document.getElementById('newUserRfidLabel');
-                        const clearButton = document.getElementById('clearNewUserRfid');
-                        if (!rfidInput || !rfidLabel || !clearButton) return;
+                        const createRfidInput = document.getElementById('newUserRfidInput');
+                        const createRfidLabel = document.getElementById('newUserRfidLabel');
+                        const emptyRfidMessage = 'No RFID assigned. Tap a card to assign or replace.';
 
-                        clearButton.addEventListener('click', function () {
-                            rfidInput.value = '';
-                            rfidLabel.textContent = 'Tap a card on the RFID reader to assign it';
+                        document.querySelectorAll('[data-rfid-clear]').forEach(function (clearButton) {
+                            clearButton.addEventListener('click', function () {
+                                const form = clearButton.closest('form');
+                                const input = form?.querySelector('[data-rfid-input]');
+                                const label = form?.querySelector('[data-rfid-label]');
+                                if (!input || !label) return;
+
+                                input.value = '';
+                                label.textContent = emptyRfidMessage;
+                            });
                         });
 
+                        function getActiveRfidTarget() {
+                            const activeModal = document.querySelector('.modal.show');
+                            if (activeModal) {
+                                if (!activeModal.id.startsWith('editUserModal')) return null;
+
+                                const input = activeModal.querySelector('[data-rfid-input]');
+                                const label = activeModal.querySelector('[data-rfid-label]');
+                                return input && label ? { input: input, label: label } : null;
+                            }
+
+                            return createRfidInput && createRfidLabel
+                                ? { input: createRfidInput, label: createRfidLabel }
+                                : null;
+                        }
+
+                        let scanRequestPending = false;
                         async function readScannedRfid() {
+                            if (scanRequestPending || !getActiveRfidTarget()) return;
+                            scanRequestPending = true;
+
                             try {
                                 const response = await fetch('/api/check-latest-assignment', { cache: 'no-store' });
                                 if (!response.ok) throw new Error(`RFID scan check failed: ${response.status}`);
                                 const data = await response.json();
+                                const target = getActiveRfidTarget();
+                                const uid = typeof data.uid === 'string' ? data.uid.trim().toUpperCase() : '';
 
-                                if (data.uid && data.uid !== 'N/A') {
-                                    rfidInput.value = data.uid;
-                                    rfidLabel.textContent = data.uid;
+                                if (target && uid && !['0', 'N/A'].includes(uid)) {
+                                    target.input.value = uid;
+                                    target.label.textContent = uid;
                                 }
                             } catch (error) {
                                 console.error('Unable to read the RFID scanner:', error);
-                                if (!rfidInput.value) rfidLabel.textContent = 'Unable to read scanner';
+                                const target = getActiveRfidTarget();
+                                if (target && !target.input.value) target.label.textContent = 'Unable to read scanner';
+                            } finally {
+                                scanRequestPending = false;
                             }
                         }
 
                         readScannedRfid();
                         window.setInterval(readScannedRfid, 2000);
+
+                        document.querySelectorAll('.modal[id^="editUserModal"]').forEach(function (modal) {
+                            modal.addEventListener('shown.bs.modal', readScannedRfid);
+                        });
                     });
                 </script>
          </form>
@@ -415,12 +450,23 @@ body {
                 @endphp
                 @continue(!$canView)
 
+                @php
+                    $rfidValue = (int) old('_edit_user_id') === (int) $user->id
+                        ? old('RFID_code', $user->RFID_code)
+                        : $user->RFID_code;
+                    $editRfidCode = strtoupper(trim((string) $rfidValue));
+                    if (in_array($editRfidCode, ['0', 'N/A'], true)) {
+                        $editRfidCode = '';
+                    }
+                @endphp
+
                 {{-- Update modal --}}
                 <div class="modal fade" id="editUserModal{{ $user->id }}" tabindex="-1" aria-labelledby="editUserModalLabel{{ $user->id }}" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                         <form method="POST" action="{{ route('users.update', $user->id) }}" class="modal-content">
                             @csrf
                             @method('PUT')
+                            <input type="hidden" name="_edit_user_id" value="{{ $user->id }}">
                             <div class="modal-header">
                                 <h5 class="modal-title" id="editUserModalLabel{{ $user->id }}">Edit User</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -473,6 +519,18 @@ body {
                                                 <option value="{{ $accountStatusOption }}" @selected($user->acc_status === $accountStatusOption)>{{ $accountStatusOption }}</option>
                                             @endforeach
                                         </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="form-label">RFID card</div>
+                                        <input type="hidden" name="RFID_code" id="editRfidInput{{ $user->id }}" data-rfid-input value="{{ $editRfidCode }}">
+                                        <div class="input-group">
+                                            <span id="editRfidLabel{{ $user->id }}" class="form-control bg-light font-monospace" data-rfid-label aria-live="polite">{{ $editRfidCode ?: 'No RFID assigned. Tap a card to assign or replace.' }}</span>
+                                            <button type="button" class="btn btn-outline-secondary" data-rfid-clear>Clear</button>
+                                        </div>
+                                        <div class="form-text">Tap a card on the connected RFID reader to assign or replace this UID.</div>
+                                        @if($errors->has('RFID_code') && (int) old('_edit_user_id') === (int) $user->id)
+                                            <div class="invalid-feedback d-block">{{ $errors->first('RFID_code') }}</div>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

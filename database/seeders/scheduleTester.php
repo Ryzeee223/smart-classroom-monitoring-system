@@ -17,7 +17,7 @@ class scheduleTester extends Seeder
         //
         $now = Carbon::now();
         $timenow = $now->toTimeString();
-        $endtime = $now->copy()->addMinutes(1)->toTimeString();
+        $endtime = $now->copy()->addMinutes(1)->toTimeString(); //adjust the minute to make it longer
         Schedule::create([
             'user_id' => 2, //change me depending on the user
             'room_id' => 1,
@@ -33,9 +33,10 @@ class scheduleTester extends Seeder
             'day' => $now->format('l'),
             'start_time' => $timenow, 
             'end_time' => $endtime,
-            'type' => 'temporary',   
+            'type' => 'Permanent',   
             'status' => 'approved',
-            'temporary_date' => $now, // Set to null for regular schedules
+            'units' => 3,
+            'temporary_date' => null, // Set to null for regular schedules
         ]);
 
     }

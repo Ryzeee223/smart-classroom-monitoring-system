@@ -10,6 +10,7 @@ use App\Models\semyr;
 use App\Models\course;
 use App\Models\programs;
 use App\Models\room;
+use App\Models\ProgramClass;
 use App\Models\bldg as building;
 use Illuminate\Support\Facades\Hash;
 
@@ -109,7 +110,14 @@ class InitAcc extends Seeder
     'status' => 'vacant',
     'bldg_id' => '1'
         ]);
+        
+        ProgramClass::create ([
+        'program_id' => 1,
+       'year_level' => 1,
+       'section' => 'A', 
+       'class_count' => 42
+    ]);
     }
-   
+
 }
 

@@ -6,7 +6,9 @@ use App\Models\User;
 use App\Models\college;
 use App\Models\ProgramClass;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class userscontroller extends Controller
 {
@@ -47,14 +49,49 @@ class userscontroller extends Controller
             && (int) (session('user_id') ?? 0) === (int) $user->id
             && (int) $user->role === 2;
 
-        $validatedData = $request->validate(array_merge([
+        $rfidCodeSubmitted = $request->exists('RFID_code');
+        if ($rfidCodeSubmitted) {
+            $rfidCode = strtoupper(trim((string) $request->input('RFID_code')));
+            $request->merge([
+                'RFID_code' => $rfidCode === '' || in_array($rfidCode, ['0', 'N/A'], true)
+                    ? null
+                    : $rfidCode,
+            ]);
+        }
+
+        $validationRules = array_merge([
             'first_name' => 'required|string|max:100',
             'middle_name' => 'nullable|string|max:100',
             'last_name' => 'required|string|max:100',
             'employee_ID' => 'required|string|max:255|unique:users,employee_ID,' . $id,
             'role' => 'required|integer|in:2,3,4',
             'acc_status' => 'nullable|string',
-        ], $this->iflValidationRules()));
+        ], $this->iflValidationRules());
+
+        if ($rfidCodeSubmitted) {
+            $validationRules['RFID_code'] = [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('users', 'RFID_code')->ignore($user->id),
+                function ($attribute, $value, $fail) use ($user): void {
+                    if (!is_string($value) || $value === '') {
+                        return;
+                    }
+
+                    $rfidIsAssignedToAnotherUser = User::withTrashed()
+                        ->where('id', '!=', $user->id)
+                        ->whereRaw('UPPER(TRIM(RFID_code)) = ?', [$value])
+                        ->exists();
+
+                    if ($rfidIsAssignedToAnotherUser) {
+                        $fail('This RFID card is already assigned to another user.');
+                    }
+                },
+            ];
+        }
+
+        $validatedData = $request->validate($validationRules);
 
         $attributes = [
             'first_name' => $validatedData['first_name'],
@@ -65,6 +102,12 @@ class userscontroller extends Controller
             'acc_status' => $validatedData['acc_status'] ?? null,
         ];
 
+        $rfidChanged = false;
+        if ($rfidCodeSubmitted) {
+            $attributes['RFID_code'] = $validatedData['RFID_code'] ?? null;
+            $rfidChanged = $attributes['RFID_code'] !== $user->RFID_code;
+        }
+
         $submittedIflFields = array_intersect(self::IFL_INPUT_FIELDS, array_keys($request->all()));
         if ($submittedIflFields) {
             $attributes = array_merge(
@@ -73,6 +116,11 @@ class userscontroller extends Controller
             );
         }
         $user->update($attributes);
+
+        if ($rfidChanged) {
+            Cache::store('database')->forget('latest_assignment_scan');
+            Cache::store('database')->forget('latest_assignment_scan_data');
+        }
 
         return redirect()->route('users.index')->with('success', 'User updated successfully!');
     }

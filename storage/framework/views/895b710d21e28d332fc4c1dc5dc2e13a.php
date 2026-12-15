@@ -145,13 +145,13 @@ body {
                 
                      <div class="mt-3">
                     <label class="form-label form-label-sm" for="newUserRfidLabel">Assign RFID</label>
-                    <input type="hidden" name="RFID_code" id="newUserRfidInput" value="<?php echo e(old('RFID_code')); ?>">
+                    <input type="hidden" name="RFID_code" id="newUserRfidInput" data-rfid-input value="<?php echo e(old('RFID_code')); ?>">
                     <div class="input-group">
-                        <span class="form-control form-control-sm bg-light font-monospace" id="newUserRfidLabel" aria-live="polite">
+                        <span class="form-control form-control-sm bg-light font-monospace" id="newUserRfidLabel" data-rfid-label aria-live="polite">
                             <?php echo e(old('RFID_code') ?: 'Tap a card on the RFID reader to assign it'); ?>
 
                         </span>
-                        <button class="btn btn-outline-secondary btn-sm" type="button" id="clearNewUserRfid">Clear</button>
+                        <button class="btn btn-outline-secondary btn-sm" type="button" id="clearNewUserRfid" data-rfid-clear>Clear</button>
                     </div>
                 </div>
                 
@@ -267,34 +267,68 @@ body {
                     })();
 
                     document.addEventListener('DOMContentLoaded', function () {
-                        const rfidInput = document.getElementById('newUserRfidInput');
-                        const rfidLabel = document.getElementById('newUserRfidLabel');
-                        const clearButton = document.getElementById('clearNewUserRfid');
-                        if (!rfidInput || !rfidLabel || !clearButton) return;
+                        const createRfidInput = document.getElementById('newUserRfidInput');
+                        const createRfidLabel = document.getElementById('newUserRfidLabel');
+                        const emptyRfidMessage = 'No RFID assigned. Tap a card to assign or replace.';
 
-                        clearButton.addEventListener('click', function () {
-                            rfidInput.value = '';
-                            rfidLabel.textContent = 'Tap a card on the RFID reader to assign it';
+                        document.querySelectorAll('[data-rfid-clear]').forEach(function (clearButton) {
+                            clearButton.addEventListener('click', function () {
+                                const form = clearButton.closest('form');
+                                const input = form?.querySelector('[data-rfid-input]');
+                                const label = form?.querySelector('[data-rfid-label]');
+                                if (!input || !label) return;
+
+                                input.value = '';
+                                label.textContent = emptyRfidMessage;
+                            });
                         });
 
+                        function getActiveRfidTarget() {
+                            const activeModal = document.querySelector('.modal.show');
+                            if (activeModal) {
+                                if (!activeModal.id.startsWith('editUserModal')) return null;
+
+                                const input = activeModal.querySelector('[data-rfid-input]');
+                                const label = activeModal.querySelector('[data-rfid-label]');
+                                return input && label ? { input: input, label: label } : null;
+                            }
+
+                            return createRfidInput && createRfidLabel
+                                ? { input: createRfidInput, label: createRfidLabel }
+                                : null;
+                        }
+
+                        let scanRequestPending = false;
                         async function readScannedRfid() {
+                            if (scanRequestPending || !getActiveRfidTarget()) return;
+                            scanRequestPending = true;
+
                             try {
                                 const response = await fetch('/api/check-latest-assignment', { cache: 'no-store' });
                                 if (!response.ok) throw new Error(`RFID scan check failed: ${response.status}`);
                                 const data = await response.json();
+                                const target = getActiveRfidTarget();
+                                const uid = typeof data.uid === 'string' ? data.uid.trim().toUpperCase() : '';
 
-                                if (data.uid && data.uid !== 'N/A') {
-                                    rfidInput.value = data.uid;
-                                    rfidLabel.textContent = data.uid;
+                                if (target && uid && !['0', 'N/A'].includes(uid)) {
+                                    target.input.value = uid;
+                                    target.label.textContent = uid;
                                 }
                             } catch (error) {
                                 console.error('Unable to read the RFID scanner:', error);
-                                if (!rfidInput.value) rfidLabel.textContent = 'Unable to read scanner';
+                                const target = getActiveRfidTarget();
+                                if (target && !target.input.value) target.label.textContent = 'Unable to read scanner';
+                            } finally {
+                                scanRequestPending = false;
                             }
                         }
 
                         readScannedRfid();
                         window.setInterval(readScannedRfid, 2000);
+
+                        document.querySelectorAll('.modal[id^="editUserModal"]').forEach(function (modal) {
+                            modal.addEventListener('shown.bs.modal', readScannedRfid);
+                        });
                     });
                 </script>
          </form>
@@ -417,12 +451,20 @@ body {
                 ?>
                 <?php if(!$canView) continue; ?>
 
+                <?php
+                    $editRfidCode = strtoupper(trim((string) $user->RFID_code));
+                    if (in_array($editRfidCode, ['0', 'N/A'], true)) {
+                        $editRfidCode = '';
+                    }
+                ?>
+
                 
                 <div class="modal fade" id="editUserModal<?php echo e($user->id); ?>" tabindex="-1" aria-labelledby="editUserModalLabel<?php echo e($user->id); ?>" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                         <form method="POST" action="<?php echo e(route('users.update', $user->id)); ?>" class="modal-content">
                             <?php echo csrf_field(); ?>
                             <?php echo method_field('PUT'); ?>
+                            <input type="hidden" name="_edit_user_id" value="<?php echo e($user->id); ?>">
                             <div class="modal-header">
                                 <h5 class="modal-title" id="editUserModalLabel<?php echo e($user->id); ?>">Edit User</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -475,6 +517,29 @@ body {
                                                 <option value="<?php echo e($accountStatusOption); ?>" <?php if($user->acc_status === $accountStatusOption): echo 'selected'; endif; ?>><?php echo e($accountStatusOption); ?></option>
                                             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
                                         </select>
+                                    </div>
+                                    <div class="col-12">
+                                                    <label class="form-label">RFID card</label>
+                                        <input
+                                            type="hidden"
+                                            name="RFID_code"
+                                            id="editRfidInput<?php echo e($user->id); ?>"
+                                            data-rfid-input
+                                            value="<?php echo e($editRfidCode); ?>"
+                                        >
+                                        <div class="input-group">
+                                            <span
+                                                id="editRfidLabel<?php echo e($user->id); ?>"
+                                                class="form-control bg-light font-monospace"
+                                                data-rfid-label
+                                                aria-live="polite"
+                                            ><?php echo e($editRfidCode ?: 'No RFID assigned. Tap a card to assign or replace.'); ?></span>
+                                            <button type="button" class="btn btn-outline-secondary" data-rfid-clear>Clear</button>
+                                        </div>
+                                        <div class="form-text">Tap a card on the connected RFID reader to assign or replace this UID.</div>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($errors->has('RFID_code') && (int) old('_edit_user_id') === (int) $user->id): ?>
+                                            <div class="invalid-feedback d-block"><?php echo e($errors->first('RFID_code')); ?></div>
+                                        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                     </div>
                                 </div>
                             </div>
