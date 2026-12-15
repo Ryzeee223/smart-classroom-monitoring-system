@@ -49,6 +49,7 @@ class DashboardHeaderTest extends TestCase
             ->assertSee(route('profile.name.update'), false)
             ->assertSee(route('profile.request.store'), false)
             ->assertSee('Confirm and Send')
-            ->assertSee('rfinsidePortalModal', false);
+            ->assertSee('rfinsidePortalModal', false)
+            ->assertSee('rfinsideNotificationsHandlerBound', false);
     }
 }

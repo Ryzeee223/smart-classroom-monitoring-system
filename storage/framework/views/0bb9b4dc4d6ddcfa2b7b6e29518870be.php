@@ -436,7 +436,7 @@
             window.rfinsideModalPortalBound = true;
             document.addEventListener('click', function (event) {
                 const trigger = event.target instanceof Element
-                ? event.target.closest('.app-header__profile-trigger[data-bs-toggle="modal"][data-bs-target]')
+                    ? event.target.closest('.app-header__profile-trigger[data-bs-toggle="modal"][data-bs-target]')
                     : null;
                 if (!trigger) return;
 

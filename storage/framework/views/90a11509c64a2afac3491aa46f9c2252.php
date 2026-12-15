@@ -101,10 +101,6 @@
     </div>
 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
-<div class="btn btn-outline-dark w-100 nav-item text-center">
-    <a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('profile') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('profile')); ?>" aria-label="Profile" title="Profile"><span class="sidebar-icon" aria-hidden="true">👤</span><span class="sidebar-label">Profile</span></a>
-</div>
-
     
     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(session('logged_in') && request()->routeIs('profile')): ?>
         <div class="app-sidebar__footer " style="margin-bottom: 5rem;">
@@ -513,56 +509,80 @@
 </script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const buttons = document.querySelectorAll('.notifications-trigger');
-        if (!buttons.length) return;
+    if (!window.rfinsideNotificationsHandlerBound) {
+        window.rfinsideNotificationsHandlerBound = true;
+        window.rfinsideNotificationsLoading = false;
 
-        buttons.forEach(function (button) {
-            function bindModal(modal) {
-                if (!modal || modal.dataset.notificationsAccessibilityBound) return;
+        document.addEventListener('click', async function (event) {
+            const button = event.target instanceof Element
+                ? event.target.closest('.notifications-trigger')
+                : null;
+            if (!button) return;
 
-                modal.dataset.notificationsAccessibilityBound = 'true';
-                modal.addEventListener('shown.bs.modal', function () {
-                    button.setAttribute('aria-expanded', 'true');
+            event.preventDefault();
+            if (window.rfinsideNotificationsLoading) return;
+
+            window.rfinsideNotificationsLoading = true;
+            const buttons = document.querySelectorAll('.notifications-trigger');
+            buttons.forEach(function (notificationButton) {
+                notificationButton.disabled = true;
+                notificationButton.setAttribute('aria-busy', 'true');
+            });
+
+            let modal;
+            try {
+                if (!window.bootstrap) {
+                    throw new Error('Bootstrap is not available to open notifications.');
+                }
+
+                const currentModal = document.getElementById('notificationsModal');
+                if (currentModal && currentModal.classList.contains('show')) {
+                    bootstrap.Modal.getOrCreateInstance(currentModal).show();
+                    return;
+                }
+
+                const response = await fetch(button.dataset.notificationsUrl, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 });
-                modal.addEventListener('hidden.bs.modal', function () {
-                    button.setAttribute('aria-expanded', 'false');
-                    button.focus();
+
+                if (!response.ok) {
+                    throw new Error(`Notifications endpoint returned HTTP ${response.status}`);
+                }
+
+                if (currentModal) {
+                    bootstrap.Modal.getInstance(currentModal)?.dispose();
+                    currentModal.remove();
+                }
+
+                document.body.insertAdjacentHTML('beforeend', await response.text());
+                modal = document.getElementById('notificationsModal');
+                if (!modal) {
+                    throw new Error('Notifications response did not contain #notificationsModal.');
+                }
+
+                if (!modal.dataset.notificationsAccessibilityBound) {
+                    modal.dataset.notificationsAccessibilityBound = 'true';
+                    modal.addEventListener('shown.bs.modal', function () {
+                        button.setAttribute('aria-expanded', 'true');
+                    });
+                    modal.addEventListener('hidden.bs.modal', function () {
+                        button.setAttribute('aria-expanded', 'false');
+                        if (button.isConnected) button.focus();
+                    });
+                }
+
+                bootstrap.Modal.getOrCreateInstance(modal).show();
+            } catch (error) {
+                console.error('Error loading notifications:', error);
+            } finally {
+                window.rfinsideNotificationsLoading = false;
+                buttons.forEach(function (notificationButton) {
+                    notificationButton.disabled = false;
+                    notificationButton.removeAttribute('aria-busy');
                 });
             }
-
-            button.addEventListener('click', async function (event) {
-                event.preventDefault();
-                button.disabled = true;
-                button.setAttribute('aria-busy', 'true');
-
-                let modal;
-                try {
-                    const response = await fetch(button.dataset.notificationsUrl, {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                    });
-
-                    if (!response.ok) {
-                        throw new Error(`Notifications endpoint returned HTTP ${response.status}`);
-                    }
-
-                    document.getElementById('notificationsModal')?.remove();
-                    document.body.insertAdjacentHTML('beforeend', await response.text());
-                    modal = document.getElementById('notificationsModal');
-                } catch (error) {
-                    console.error('Error loading notifications:', error);
-                } finally {
-                    button.disabled = false;
-                    button.removeAttribute('aria-busy');
-                }
-
-                if (modal && window.bootstrap) {
-                    bindModal(modal);
-                    bootstrap.Modal.getOrCreateInstance(modal).show();
-                }
-            });
         });
-    });
+    }
 </script>
 
 <script>
