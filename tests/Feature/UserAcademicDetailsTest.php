@@ -10,7 +10,106 @@ class UserAcademicDetailsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_displays_saved_details_in_the_second_row(): void
+    public function test_ifl_engagements_are_saved_and_displayed(): void
+    {
+        $collegeId = DB::table('college')->insertGetId([
+            'college_name' => 'Research Engagement College',
+            'abbreviation' => 'REC',
+            'description' => '',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $userId = DB::table('users')->insertGetId([
+            'first_name' => 'Riley',
+            'last_name' => 'Researcher',
+            'middle_name' => '',
+            'employee_ID' => 'RE-001',
+            'email' => 'research-engagement@example.com',
+            'password' => bcrypt('secret'),
+            'role' => 3,
+            'college_id' => $collegeId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $session = $this->withSession([
+            'logged_in' => true,
+            'user_id' => $userId,
+            'user_role' => 3,
+            'college_id' => $collegeId,
+        ]);
+        $session->put(route('users.ifl.update', $userId), [
+            'research_engagements' => [
+                1 => [
+                    'capacity' => 'Project Lead',
+                    'research_title' => 'Adaptive Learning Review',
+                    'status' => 'presented',
+                ],
+                2 => [
+                    'capacity' => '',
+                    'research_title' => '',
+                    'status' => '',
+                ],
+                3 => [
+                    'capacity' => '',
+                    'research_title' => '',
+                    'status' => '',
+                ],
+            ],
+            'extension_engagements' => [
+                1 => [
+                    'capacity' => 'Extension Coordinator',
+                    'activity' => 'Community Digital Literacy',
+                    'status' => 'disseminated',
+                ],
+                2 => [
+                    'capacity' => '',
+                    'activity' => '',
+                    'status' => '',
+                ],
+                3 => [
+                    'capacity' => '',
+                    'activity' => '',
+                    'status' => '',
+                ],
+            ],
+        ])->assertRedirect(route('users.index'))
+            ->assertSessionHas('success', 'IFL information updated successfully!');
+
+        $this->assertDatabaseHas('research_engagements', [
+            'user_id' => $userId,
+            'slot' => 1,
+            'capacity' => 'Project Lead',
+            'research_title' => 'Adaptive Learning Review',
+            'status' => 'presented',
+        ]);
+        $this->assertDatabaseMissing('research_engagements', [
+            'user_id' => $userId,
+            'slot' => 2,
+        ]);
+        $this->assertDatabaseHas('extension_engagements', [
+            'user_id' => $userId,
+            'slot' => 1,
+            'capacity' => 'Extension Coordinator',
+            'activity' => 'Community Digital Literacy',
+            'status' => 'disseminated',
+        ]);
+        $this->assertDatabaseMissing('extension_engagements', [
+            'user_id' => $userId,
+            'slot' => 2,
+        ]);
+
+        $session->get(route('myschedule'))
+            ->assertOk()
+            ->assertSee('Adaptive Learning Review')
+            ->assertSee('Project Lead')
+            ->assertSee('Presented')
+            ->assertSee('Community Digital Literacy')
+            ->assertSee('Extension Coordinator')
+            ->assertSee('Disseminated');
+    }
+
+    public function test_profile_displays_only_the_requested_employment_details(): void
     {
         $collegeId = DB::table('college')->insertGetId([
             'college_name' => 'Profile Details College',
@@ -29,6 +128,7 @@ class UserAcademicDetailsTest extends TestCase
             'password' => bcrypt('secret'),
             'role' => 3,
             'college_id' => $collegeId,
+            'employment_status' => 'Permanent',
             'Academic_rank' => 'Assistant Professor',
             'educational_attainment' => 'Doctor of Philosophy',
             'Advisory_class' => 'BSIT 1A',
@@ -47,11 +147,13 @@ class UserAcademicDetailsTest extends TestCase
         ])
             ->get(route('profile'))
             ->assertOk()
-            ->assertSee('Assistant Professor')
-            ->assertSee('Doctor of Philosophy')
-            ->assertSee('BSIT 1A')
-            ->assertSee('137')
-            ->assertSee('Faculty Development Grant');
+            ->assertSee('PD-001')
+            ->assertSee('PDC')
+            ->assertSee('Present')
+            ->assertSee('Permanent')
+            ->assertDontSee('Assistant Professor')
+            ->assertDontSee('Doctor of Philosophy')
+            ->assertDontSee('Faculty Development Grant');
     }
 
     public function test_dean_can_edit_their_own_account_without_changing_their_role(): void
@@ -87,7 +189,12 @@ class UserAcademicDetailsTest extends TestCase
             ->get(route('users.index'))
             ->assertOk()
             ->assertSee('Morgan Dean')
-            ->assertSee('editUserModal' . $deanId);
+            ->assertSee('editUserModal' . $deanId)
+            ->assertSee('editIflModal' . $deanId)
+            ->assertSee('Employment Status')
+            ->assertSee('Research Engagement')
+            ->assertSee('research_engagements[1][capacity]')
+            ->assertSee('on-going');
 
         $this->withSession([
             'logged_in' => true,
@@ -150,13 +257,7 @@ class UserAcademicDetailsTest extends TestCase
         ]);
 
         $this->withSession(['logged_in' => true])
-            ->put(route('users.update', $userId), [
-                'first_name' => 'Taylor',
-                'middle_name' => '',
-                'last_name' => 'Faculty',
-                'employee_ID' => 'AD-001',
-                'role' => 3,
-                'acc_status' => 'Present',
+            ->put(route('users.ifl.update', $userId), [
                 'Academic_rank' => 'Instructor II',
                 'educational_attainment' => 'Doctor of Philosophy',
                 'scholarship' => 'Faculty Development Grant',
@@ -165,6 +266,23 @@ class UserAcademicDetailsTest extends TestCase
                 'advisory_student_organization' => 'Technology Society',
                 'employment_status' => 'Permanent',
                 'equivalent_load_credits' => '2.5',
+                'research_engagements' => [
+                    1 => [
+                        'capacity' => 'Principal Investigator',
+                        'research_title' => 'Smart Classroom Analytics',
+                        'status' => 'on-going',
+                    ],
+                    2 => [
+                        'capacity' => 'Co-Investigator',
+                        'research_title' => 'Learning Outcomes Study',
+                        'status' => 'published',
+                    ],
+                    3 => [
+                        'capacity' => '',
+                        'research_title' => '',
+                        'status' => '',
+                    ],
+                ],
             ])
             ->assertSessionHasNoErrors();
 
@@ -179,6 +297,46 @@ class UserAcademicDetailsTest extends TestCase
             'employment_status' => 'Permanent',
             'equivalent_load_credits' => 2.5,
         ]);
+        $this->assertDatabaseHas('research_engagements', [
+            'user_id' => $userId,
+            'slot' => 1,
+            'capacity' => 'Principal Investigator',
+            'research_title' => 'Smart Classroom Analytics',
+            'status' => 'on-going',
+        ]);
+        $this->assertDatabaseHas('research_engagements', [
+            'user_id' => $userId,
+            'slot' => 2,
+            'capacity' => 'Co-Investigator',
+            'research_title' => 'Learning Outcomes Study',
+            'status' => 'published',
+        ]);
+        $this->assertDatabaseMissing('research_engagements', [
+            'user_id' => $userId,
+            'slot' => 3,
+        ]);
+
+        $this->withSession(['logged_in' => true])
+            ->put(route('users.update', $userId), [
+                'first_name' => 'Taylor',
+                'middle_name' => '',
+                'last_name' => 'Faculty',
+                'employee_ID' => 'AD-001',
+                'role' => 3,
+                'acc_status' => 'Present',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $userId,
+            'employment_status' => 'Permanent',
+            'equivalent_load_credits' => 2.5,
+        ]);
+        $this->assertDatabaseHas('research_engagements', [
+            'user_id' => $userId,
+            'slot' => 1,
+            'research_title' => 'Smart Classroom Analytics',
+        ]);
 
         $this->withSession(['logged_in' => true])
             ->get(route('users.edit', $userId))
@@ -186,7 +344,10 @@ class UserAcademicDetailsTest extends TestCase
             ->assertSee('IT Support Lab')
             ->assertSee('Program Coordinator')
             ->assertSee('Technology Society')
-            ->assertSee('Permanent');
+            ->assertSee('Permanent')
+            ->assertSee('Smart Classroom Analytics')
+            ->assertSee('Learning Outcomes Study')
+            ->assertSee('Principal Investigator');
 
         $this->withSession([
             'logged_in' => true,

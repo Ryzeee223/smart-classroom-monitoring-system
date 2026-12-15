@@ -28,6 +28,7 @@ class ProfileController extends Controller
                 'employee_ID',
                 'role',
                 'college_id',
+                'employment_status',
                 'Academic_rank',
                 'educational_attainment',
                 'Advisory_class',

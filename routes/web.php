@@ -257,7 +257,7 @@ Route::get('/myschedule', function () {
     }
 
     $user_id = session('user_id');
-    $current_user = \App\Models\User::find($user_id);
+    $current_user = \App\Models\User::with(['researchEngagements', 'extensionEngagements'])->find($user_id);
     $schedules = \App\Models\Schedule::where('user_id', $user_id)->get();
     $programs = \App\Models\Programs::all();
     $courses = \App\Models\Course::all();
@@ -432,7 +432,7 @@ Route::get('/myschedule', function () {
                             return [
                                 'time' => $time,
                                 'day' => $compactScheduleDays($sameTimeSchedules->pluck('day')),
-                                'room' => $meeting->room?->room_name ?? 'Not recorded',
+                                'room' => $meeting->room?->room_name ?? 'N/A',
                             ];
                         })
                         ->values(),
@@ -556,6 +556,7 @@ Route::get('/users', [App\Http\Controllers\AdminController::class, 'index'])->na
 Route::post('/users', [App\Http\Controllers\AdminController::class, 'store'])->name('users.store');
 Route::get('/users/{id}/edit', [App\Http\Controllers\userscontroller::class, 'edit'])->name('users.edit');
 Route::put('/users/{id}', [App\Http\Controllers\userscontroller::class, 'update'])->name('users.update');
+Route::put('/users/{id}/ifl', [App\Http\Controllers\userscontroller::class, 'updateIfl'])->name('users.ifl.update');
 Route::delete('/users/{id}/archive', [App\Http\Controllers\userscontroller::class, 'softDelete'])->name('users.archive');
 
 Route::get('/course', [App\Http\Controllers\CourseController::class, 'index'])->name('course');

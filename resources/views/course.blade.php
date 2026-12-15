@@ -194,8 +194,8 @@
                                             <tr>
                                                 <td>{{ $courseItem->course_code }}</td>
                                                 <td>{{ $courseItem->course_name }}</td>
-                                                <td>{{ $courseItem->lecture_units ?? 'Not recorded' }}</td>
-                                                <td>{{ $courseItem->lab_units ?? 'Not recorded' }}</td>
+                                                <td>{{ $courseItem->lecture_units ?? 'N/A' }}</td>
+                                                <td>{{ $courseItem->lab_units ?? 'N/A' }}</td>
                                                 <td>{{ $courseItem->fte_units }}</td>
                                                 <td class="text-nowrap">
                                                     <button type="button" class="btn btn-sm btn-outline-primary btn-edit fw-semibold" title="Edit" aria-label="Edit {{ $courseItem->course_code }}" data-bs-toggle="modal" data-bs-target="#editCourseModal{{ $courseItem->id }}">✏️</button>

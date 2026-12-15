@@ -58,4 +58,14 @@ class User extends Authenticatable
     {
         return $this->belongsTo(college::class, 'college_id');
     }
+
+    public function researchEngagements()
+    {
+        return $this->hasMany(ResearchEngagement::class)->orderBy('slot');
+    }
+
+    public function extensionEngagements()
+    {
+        return $this->hasMany(ExtensionEngagement::class)->orderBy('slot');
+    }
 }

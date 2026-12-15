@@ -42,24 +42,6 @@
                                             $profileUrl = asset('storage/profile_pictures/' . ltrim((string) $pic, '/'));
                                         }
                                     }
-
-
-                                    $roleMap = [
-                                        1 => 'Admin',
-                                        2 => 'Dean',
-                                        3 => 'Faculty',
-                                        4 => 'Program Head',
-                                        
-                                    ];
-
-                                    $roleName = $user && isset($roleMap[$user->role])
-                                        ? $roleMap[$user->role]
-                                        : ($user->role ?? null);
-
-                                    
-
-                                   
-                                    
                                 @endphp
 
                                 <div class="text-center">
@@ -70,32 +52,31 @@
                                     >
                                 </div>
 
-                                <div class="d-flex flex-row">
+                                <div class="flex-grow-1">
                                     <h4 class="mb-1">{{ $user ? ($user->first_name .' '.$user->middle_name .' ' . $user->last_name) : 'Guest' }}</h4>
-
-                                    {{-- first row --}}
-                                    <div class="text-muted row mx-auto">
-                                        @php
-                                                    // Get the college name if the user has a college_id
-                                   $currentCollegeId = (int) ($user?->college_id ?? 0);
-                                    $currentCollege = $currentCollegeId ? \App\Models\college::find($currentCollegeId) : null;
-                                        $currentCollegeName = $currentCollege?->abbreviation ?? '';
-                                        @endphp
-                                        <div><Strong>College:</Strong>{{$currentCollegeName ?? 'No College Assigned' }}</div>
-                                        <div><strong>Employee ID:</strong> {{ $user->employee_ID ?? '-' }}</div>
-                                        <div><strong>Role:</strong> {{ $roleName ?? 'Unknown' }}</div>
-                                        <div><strong>Status:</strong> {{ $AccStatus ?? 'Unknown' }}</div>
-                                    </div>
-                                    
-                                    {{-- second row --}}
-                                    <div class="text-muted row justify-content-end mx-3">
-                                        <div><strong>Academic Rank:</strong> {{ $user->Academic_rank ?? 'Not Assigned' }}</div>
-                                        <div><strong>Educational Attainment:</strong>{{$user->educational_attainment ?? "Not Assigned"}}</div>
-                                        <div><strong>Advisor Classes:</strong> {{ collect([$user->Advisory_class, $user->Advisory_class_2, $user->Advisory_class_3])->filter()->implode(', ') ?: 'Not Assigned' }}</div>
-                                        <div><strong>No. of Advisees:</strong>{{$user->class_count ?? "Not Assigned"}}</div>
-                                        <div><strong>Scholarship:</strong>{{$user->scholarship ?? "Not Assigned"}}</div>
-                                    </div>
-
+                                    @php
+                                        $currentCollegeId = (int) ($user?->college_id ?? 0);
+                                        $currentCollege = $currentCollegeId ? \App\Models\college::find($currentCollegeId) : null;
+                                        $currentCollegeName = $currentCollege?->abbreviation ?: $currentCollege?->college_name;
+                                    @endphp
+                                    <dl class="row text-muted mb-0">
+                                        <div class="col-12 col-sm-6">
+                                            <dt>Employee ID</dt>
+                                            <dd>{{ $user?->employee_ID ?: 'Not provided' }}</dd>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <dt>College</dt>
+                                            <dd>{{ $currentCollegeName ?: 'No College Assigned' }}</dd>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <dt>Account Status</dt>
+                                            <dd>{{ $AccStatus ?? 'Unknown' }}</dd>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <dt>Employee Status</dt>
+                                            <dd>{{ $user?->employment_status ?: 'Not provided' }}</dd>
+                                        </div>
+                                    </dl>
                                 </div>
                                 
                             </div>

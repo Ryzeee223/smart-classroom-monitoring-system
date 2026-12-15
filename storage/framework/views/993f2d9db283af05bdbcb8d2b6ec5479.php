@@ -438,39 +438,39 @@
                             <div class="row g-3">
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Academic Rank</div>
-                                    <div class="fw-semibold"><?php echo e($current_user->Academic_rank ?: 'Not recorded'); ?></div>
+                                    <div class="fw-semibold"><?php echo e($current_user->Academic_rank ?: 'N/A'); ?></div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Educational Attainment</div>
-                                    <div class="fw-semibold"><?php echo e($current_user->educational_attainment ?: 'Not recorded'); ?></div>
+                                    <div class="fw-semibold"><?php echo e($current_user->educational_attainment ?: 'N/A'); ?></div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Scholarship</div>
-                                    <div class="fw-semibold"><?php echo e($current_user->scholarship ?: 'Not recorded'); ?></div>
+                                    <div class="fw-semibold"><?php echo e($current_user->scholarship ?: 'N/A'); ?></div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Tutorial Class</div>
-                                    <div class="fw-semibold"><?php echo e($current_user->tutorial_class ?: 'Not recorded'); ?></div>
+                                    <div class="fw-semibold"><?php echo e($current_user->tutorial_class ?: 'N/A'); ?></div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Designation</div>
-                                    <div class="fw-semibold"><?php echo e($current_user->designation ?: 'Not recorded'); ?></div>
+                                    <div class="fw-semibold"><?php echo e($current_user->designation ?: 'N/A'); ?></div>
                                 </div>
                             </div>
                             <div class="row g-3">
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Advisory Student Organization</div>
-                                    <div class="fw-semibold"><?php echo e($current_user->advisory_student_organization ?: 'Not recorded'); ?></div>
+                                    <div class="fw-semibold"><?php echo e($current_user->advisory_student_organization ?: 'N/A'); ?></div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Employment Status</div>
-                                    <div class="fw-semibold"><?php echo e($current_user->employment_status ?: 'Not recorded'); ?></div>
+                                    <div class="fw-semibold"><?php echo e($current_user->employment_status ?: 'N/A'); ?></div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Advisory Classes and Students</div>
                                     <div class="fw-semibold">
                                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__empty_1 = true; $__currentLoopData = $advisoryClassDetails; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $advisoryClass): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
-                                            <div><?php echo e($advisoryClass['code']); ?> - <?php echo e($advisoryClass['class_count'] ?? 'Not recorded'); ?></div>
+                                            <div><?php echo e($advisoryClass['code']); ?> - <?php echo e($advisoryClass['class_count'] ?? 'N/A'); ?></div>
                                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
                                             Not assigned
                                         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
@@ -522,9 +522,9 @@
                                                         <td rowspan="<?php echo e($assignment['meetings']->count()); ?>">
                                                             <?php echo e($assignment['course']?->course_code ?? 'Course unavailable'); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($assignment['is_overload']): ?><span class="fw-bold" aria-label="Overload subject">*</span><?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                                         </td>
-                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->course_name ?? 'Not recorded'); ?></td>
-                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->lecture_units ?? 'Not recorded'); ?></td>
-                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->lab_units ?? 'Not recorded'); ?></td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->course_name ?? 'N/A'); ?></td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->lecture_units ?? 'N/A'); ?></td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['course']?->lab_units ?? 'N/A'); ?></td>
                                                         <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e(number_format($assignment['lecture_fte'], 2)); ?></td>
                                                         <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e(number_format($assignment['lab_fte'], 2)); ?></td>
                                                     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
@@ -537,7 +537,7 @@
                                                             Year <?php echo e($assignment['year_level']); ?>, Section <?php echo e($assignment['section']); ?>
 
                                                         </td>
-                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['class_count'] ?? 'Not recorded'); ?></td>
+                                                        <td rowspan="<?php echo e($assignment['meetings']->count()); ?>"><?php echo e($assignment['class_count'] ?? 'N/A'); ?></td>
                                                     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                                 </tr>
                                             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
@@ -573,6 +573,67 @@
                                             </tr>
                                         </thead>
                                         <tbody>
+                                            <?php
+                                                $researchEngagementsBySlot = ($current_user?->researchEngagements ?? collect())->keyBy('slot');
+                                            ?>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php for($researchSlot = 1; $researchSlot <= 3; $researchSlot++): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                <?php $researchEngagement = $researchEngagementsBySlot->get($researchSlot); ?>
+                                                <tr>
+                                                    <td><?php echo e($researchEngagement?->capacity); ?></td>
+                                                    <td><?php echo e($researchEngagement?->research_title); ?></td>
+                                                    <td><?php echo e($researchEngagement?->status ? ucfirst($researchEngagement->status) : ''); ?></td>
+                                                </tr>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endfor; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <hr>
+
+                                <div>
+                                    <span style="font-weight:bold;">C. Extension Engagement</span>
+                                </div>
+                                 <table class="table table-bordered table-sm mb-0" aria-label="Extension engagement entries">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Extension Activity</th>
+                                                <th scope="col">
+                                                    Status
+                                                    <div class="small fw-normal text-muted">
+                                                    
+                                                    </div>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php
+                                                $extensionEngagementsBySlot = ($current_user?->extensionEngagements ?? collect())->keyBy('slot');
+                                            ?>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php for($extensionSlot = 1; $extensionSlot <= 3; $extensionSlot++): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                <?php $extensionEngagement = $extensionEngagementsBySlot->get($extensionSlot); ?>
+                                                <tr>
+                                                    <td><?php echo e($extensionEngagement?->capacity); ?></td>
+                                                    <td><?php echo e($extensionEngagement?->activity); ?></td>
+                                                    <td><?php echo e($extensionEngagement?->status ? ucfirst($extensionEngagement->status) : ''); ?></td>
+                                                </tr>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endfor; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                <div> <hr>
+                                    <span style="font-weight:bold;">D. Productivity Activity</span>
+                                </div>
+                                     <table class="table table-bordered table-sm mb-0" aria-label="Research engagement entries">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Name of Production Actiity</th>
+                                                <th scope="col">
+                                                    Status
+                                                    
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
                                             <tr>
                                                 <td class="py-3">&nbsp;</td>
                                                 <td class="py-3">&nbsp;</td>
@@ -590,18 +651,9 @@
                                             </tr>
                                         </tbody>
                                     </table>
-                                </div>
-                                <hr>
-
                                 <div>
-                                    <span style="font-weight:bold;">C. Extension Engagement</span>
-                                </div> <hr>
-                                <div>
-                                    <span style="font-weight:bold;">D. Productivity Activit</span>
-                                </div> <hr>
-
-                                <div>
-
+                                    
+                                    <span style="font-weight:bold;">E. Official Time:</span> <span id="official-time"></span>
                                 </div>
 
                             </div>

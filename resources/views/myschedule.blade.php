@@ -431,39 +431,39 @@
                             <div class="row g-3">
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Academic Rank</div>
-                                    <div class="fw-semibold">{{ $current_user->Academic_rank ?: 'Not recorded' }}</div>
+                                    <div class="fw-semibold">{{ $current_user->Academic_rank ?: 'N/A' }}</div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Educational Attainment</div>
-                                    <div class="fw-semibold">{{ $current_user->educational_attainment ?: 'Not recorded' }}</div>
+                                    <div class="fw-semibold">{{ $current_user->educational_attainment ?: 'N/A' }}</div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Scholarship</div>
-                                    <div class="fw-semibold">{{ $current_user->scholarship ?: 'Not recorded' }}</div>
+                                    <div class="fw-semibold">{{ $current_user->scholarship ?: 'N/A' }}</div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Tutorial Class</div>
-                                    <div class="fw-semibold">{{ $current_user->tutorial_class ?: 'Not recorded' }}</div>
+                                    <div class="fw-semibold">{{ $current_user->tutorial_class ?: 'N/A' }}</div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Designation</div>
-                                    <div class="fw-semibold">{{ $current_user->designation ?: 'Not recorded' }}</div>
+                                    <div class="fw-semibold">{{ $current_user->designation ?: 'N/A' }}</div>
                                 </div>
                             </div>
                             <div class="row g-3">
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Advisory Student Organization</div>
-                                    <div class="fw-semibold">{{ $current_user->advisory_student_organization ?: 'Not recorded' }}</div>
+                                    <div class="fw-semibold">{{ $current_user->advisory_student_organization ?: 'N/A' }}</div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Employment Status</div>
-                                    <div class="fw-semibold">{{ $current_user->employment_status ?: 'Not recorded' }}</div>
+                                    <div class="fw-semibold">{{ $current_user->employment_status ?: 'N/A' }}</div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-lg">
                                     <div class="small text-muted">Advisory Classes and Students</div>
                                     <div class="fw-semibold">
                                         @forelse($advisoryClassDetails as $advisoryClass)
-                                            <div>{{ $advisoryClass['code'] }} - {{ $advisoryClass['class_count'] ?? 'Not recorded' }}</div>
+                                            <div>{{ $advisoryClass['code'] }} - {{ $advisoryClass['class_count'] ?? 'N/A' }}</div>
                                         @empty
                                             Not assigned
                                         @endforelse
@@ -515,9 +515,9 @@
                                                         <td rowspan="{{ $assignment['meetings']->count() }}">
                                                             {{ $assignment['course']?->course_code ?? 'Course unavailable' }}@if($assignment['is_overload'])<span class="fw-bold" aria-label="Overload subject">*</span>@endif
                                                         </td>
-                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->course_name ?? 'Not recorded' }}</td>
-                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->lecture_units ?? 'Not recorded' }}</td>
-                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->lab_units ?? 'Not recorded' }}</td>
+                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->course_name ?? 'N/A' }}</td>
+                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->lecture_units ?? 'N/A' }}</td>
+                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['course']?->lab_units ?? 'N/A' }}</td>
                                                         <td rowspan="{{ $assignment['meetings']->count() }}">{{ number_format($assignment['lecture_fte'], 2) }}</td>
                                                         <td rowspan="{{ $assignment['meetings']->count() }}">{{ number_format($assignment['lab_fte'], 2) }}</td>
                                                     @endif
@@ -529,7 +529,7 @@
                                                             {{ $assignment['program']?->program_abbr ?? 'Not assigned' }} -
                                                             Year {{ $assignment['year_level'] }}, Section {{ $assignment['section'] }}
                                                         </td>
-                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['class_count'] ?? 'Not recorded' }}</td>
+                                                        <td rowspan="{{ $assignment['meetings']->count() }}">{{ $assignment['class_count'] ?? 'N/A' }}</td>
                                                     @endif
                                                 </tr>
                                             @endforeach
@@ -565,6 +565,67 @@
                                             </tr>
                                         </thead>
                                         <tbody>
+                                            @php
+                                                $researchEngagementsBySlot = ($current_user?->researchEngagements ?? collect())->keyBy('slot');
+                                            @endphp
+                                            @for($researchSlot = 1; $researchSlot <= 3; $researchSlot++)
+                                                @php $researchEngagement = $researchEngagementsBySlot->get($researchSlot); @endphp
+                                                <tr>
+                                                    <td>{{ $researchEngagement?->capacity }}</td>
+                                                    <td>{{ $researchEngagement?->research_title }}</td>
+                                                    <td>{{ $researchEngagement?->status ? ucfirst($researchEngagement->status) : '' }}</td>
+                                                </tr>
+                                            @endfor
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <hr>
+
+                                <div>
+                                    <span style="font-weight:bold;">C. Extension Engagement</span>
+                                </div>
+                                 <table class="table table-bordered table-sm mb-0" aria-label="Extension engagement entries">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Extension Activity</th>
+                                                <th scope="col">
+                                                    Status
+                                                    <div class="small fw-normal text-muted">
+                                                    
+                                                    </div>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @php
+                                                $extensionEngagementsBySlot = ($current_user?->extensionEngagements ?? collect())->keyBy('slot');
+                                            @endphp
+                                            @for($extensionSlot = 1; $extensionSlot <= 3; $extensionSlot++)
+                                                @php $extensionEngagement = $extensionEngagementsBySlot->get($extensionSlot); @endphp
+                                                <tr>
+                                                    <td>{{ $extensionEngagement?->capacity }}</td>
+                                                    <td>{{ $extensionEngagement?->activity }}</td>
+                                                    <td>{{ $extensionEngagement?->status ? ucfirst($extensionEngagement->status) : '' }}</td>
+                                                </tr>
+                                            @endfor
+                                        </tbody>
+                                    </table>
+                                <div> <hr>
+                                    <span style="font-weight:bold;">D. Productivity Activity</span>
+                                </div>
+                                     <table class="table table-bordered table-sm mb-0" aria-label="Research engagement entries">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Name of Production Actiity</th>
+                                                <th scope="col">
+                                                    Status
+                                                    
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
                                             <tr>
                                                 <td class="py-3">&nbsp;</td>
                                                 <td class="py-3">&nbsp;</td>
@@ -582,18 +643,9 @@
                                             </tr>
                                         </tbody>
                                     </table>
-                                </div>
-                                <hr>
-
                                 <div>
-                                    <span style="font-weight:bold;">C. Extension Engagement</span>
-                                </div> <hr>
-                                <div>
-                                    <span style="font-weight:bold;">D. Productivity Activit</span>
-                                </div> <hr>
-
-                                <div>
-
+                                    {{-- Official Time --}}
+                                    <span style="font-weight:bold;">E. Official Time:</span> <span id="official-time"></span>
                                 </div>
 
                             </div>

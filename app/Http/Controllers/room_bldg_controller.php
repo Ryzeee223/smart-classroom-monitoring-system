@@ -135,6 +135,11 @@ class room_bldg_controller extends Controller
             $currentUser?->middle_name,
             $currentUser?->last_name,
         ])));
+        $currentCollege = $currentUser?->college_id
+            ? college::find($currentUser->college_id)
+            : null;
+        $currentCollegeName = $currentCollege?->abbreviation
+            ?: $currentCollege?->college_name;
         $roleName = match ($userRole) {
             1 => 'Admin',
             2 => 'Dean',
@@ -204,7 +209,9 @@ class room_bldg_controller extends Controller
             'facultyCount',
             'upcomingClasses',
             'fullName',
-            'roleName'
+            'roleName',
+            'currentUser',
+            'currentCollegeName'
         ));
     }
 }

@@ -246,7 +246,7 @@
                                                                 <td>{{ $roomSchedule->programs?->program_abbr ?? 'Program unavailable' }}{{ $roomSchedule->year_level }}{{ $roomSchedule->section }}</td>
                                                                 <td>
                                                                     {{ $roomSchedule->course?->course_code ?? 'Course unavailable' }}
-                                                                    - {{ $roomSchedule->course?->course_name ?? 'Not recorded' }}
+                                                                    - {{ $roomSchedule->course?->course_name ?? 'N/A' }}
                                                                 </td>
                                                                 <td>
                                                                     {{ trim(implode(' ', array_filter([
@@ -314,18 +314,18 @@
                                                     {{-- sectioning --}}
                                                     <div class="row d-flex justify-content-center">
                                                             <div class="col-md-6">
-                                                                <div class="form-label">Academic Rank: {{ $faculty->Academic_rank ?: 'Not recorded' }}</div>
-                                                                <div class="form-label">Educational Attainment: {{ $faculty->educational_attainment ?: 'Not recorded' }}</div>
-                                                                <div class="form-label">Tutorial Class: {{ $faculty->tutorial_class ?: 'Not recorded' }}</div>
+                                                                <div class="form-label">Academic Rank: {{ $faculty->Academic_rank ?: 'N/A' }}</div>
+                                                                <div class="form-label">Educational Attainment: {{ $faculty->educational_attainment ?: 'N/A' }}</div>
+                                                                <div class="form-label">Tutorial Class: {{ $faculty->tutorial_class ?: 'N/A' }}</div>
                                                                 <div class="form-label">Advisory Classes: {{ collect([$faculty->Advisory_class, $faculty->Advisory_class_2, $faculty->Advisory_class_3])->filter()->implode(', ') ?: 'Not assigned' }}</div>
-                                                                <div class="form-label">Advisory Student Organization: {{ $faculty->advisory_student_organization ?: 'Not recorded' }}</div>
-                                                                <div class="form-label">No. of Advisees: {{ $faculty->class_count ?? 'Not recorded' }}</div>
-                                                                <div class="form-label">Scholarship: {{ $faculty->scholarship ?: 'Not recorded' }}</div>
-                                                                <div class="form-label">Employment Status: {{ $faculty->employment_status ?: 'Not recorded' }}</div>
+                                                                <div class="form-label">Advisory Student Organization: {{ $faculty->advisory_student_organization ?: 'N/A' }}</div>
+                                                                <div class="form-label">No. of Advisees: {{ $faculty->class_count ?? 'N/A' }}</div>
+                                                                <div class="form-label">Scholarship: {{ $faculty->scholarship ?: 'N/A' }}</div>
+                                                                <div class="form-label">Employment Status: {{ $faculty->employment_status ?: 'N/A' }}</div>
                                                             </div>
 
                                                             <div class="col-md-6">
-                                                                <div class="form-label">Designation: {{ $faculty->designation ?: 'Not recorded' }}</div>
+                                                                <div class="form-label">Designation: {{ $faculty->designation ?: 'N/A' }}</div>
                                                                 <div class="form-label">Equivalent Load Credits: {{ number_format((float) ($faculty->equivalent_load_credits ?? 0), 2) }}</div>
                                                                 <div class="form-label">Total FTE Load: {{ number_format($facultyLoadUnits, 2) }} units</div>
                                                                 <div class="form-label">Overload: {{ number_format($facultyOverloadUnits, 2) }} units</div>

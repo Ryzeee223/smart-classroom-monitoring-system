@@ -379,6 +379,11 @@ body {
                                                 data-bs-toggle="modal" data-bs-target="#editUserModal{{ $user->id }}">
                                             ✏️
                                         </button>
+                                        <button type="button" class="btn btn-sm btn-outline-success"
+                                                title="Update IFL information" aria-label="Update IFL information for {{ $user->first_name }} {{ $user->last_name }}"
+                                                data-bs-toggle="modal" data-bs-target="#editIflModal{{ $user->id }}">
+                                            IFL
+                                        </button>
 
                                         @unless($isDeanSelf)
                                             <form method="POST" action="{{ route('users.archive', $user->id) }}" onsubmit="return confirm('Archive this user?')" class="m-0">
@@ -469,67 +474,255 @@ body {
                                             @endforeach
                                         </select>
                                     </div>
-                                    <div class="col-12">
-                                        <label for="Academic_rank_{{ $user->id }}" class="form-label">Academic Rank</label>
-                                        <input id="Academic_rank_{{ $user->id }}" type="text" class="form-control" name="Academic_rank" value="{{ old('Academic_rank', $user->Academic_rank) }}">
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="educational_attainment_{{ $user->id }}" class="form-label">Educational Attainment</label>
-                                        <input id="educational_attainment_{{ $user->id }}" type="text" class="form-control" name="educational_attainment" value="{{ old('educational_attainment', $user->educational_attainment) }}">
-                                    </div>
-                                    <div class="col-12">
-                                        @php
-                                            $storedAdvisoryClassCodes = [
-                                                1 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class)),
-                                                2 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_2)),
-                                                3 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_3)),
-                                            ];
-                                            $advisoryClassesForUser = ($advisoryClasses ?? collect())->filter(
-                                                fn ($advisoryClass) => (int) ($advisoryClass->program?->college_id ?? 0) === (int) $user->college_id
-                                            );
-                                        @endphp
-                                        @foreach([
-                                            1 => ['input' => 'advisory_class_id_1', 'label' => 'Advisory Class 1'],
-                                            2 => ['input' => 'advisory_class_id_2', 'label' => 'Advisory Class 2'],
-                                            3 => ['input' => 'advisory_class_id_3', 'label' => 'Advisory Class 3'],
-                                        ] as $slot => $advisoryField)
-                                            @php
-                                                $inputId = $advisoryField['input'] . '_' . $user->id;
-                                                $hasOldSelection = session()->hasOldInput($advisoryField['input']);
-                                                $oldSelection = old($advisoryField['input']);
-                                            @endphp
-                                            <div class="mb-2">
-                                                <label for="{{ $inputId }}" class="form-label">{{ $advisoryField['label'] }}</label>
-                                                <select id="{{ $inputId }}" name="{{ $advisoryField['input'] }}" class="form-select">
-                                                    <option value="" @selected($hasOldSelection ? $oldSelection === null : $storedAdvisoryClassCodes[$slot] === '')>No advisory class</option>
-                                                    @foreach($advisoryClassesForUser as $advisoryClass)
-                                                        @php
-                                                            $advisoryClassCode = strtoupper(
-                                                                $advisoryClass->program->program_abbr
-                                                                . $advisoryClass->year_level
-                                                                . $advisoryClass->section
-                                                            );
-                                                            $isSelected = $hasOldSelection
-                                                                ? (string) $oldSelection === (string) $advisoryClass->id
-                                                                : $storedAdvisoryClassCodes[$slot] === $advisoryClassCode;
-                                                        @endphp
-                                                        <option value="{{ $advisoryClass->id }}" @selected($isSelected)>
-                                                            {{ $advisoryClassCode }} - {{ $advisoryClass->class_count }} students
-                                                        </option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="scholarship_{{ $user->id }}" class="form-label">Scholarship</label>
-                                        <input id="scholarship_{{ $user->id }}" type="text" class="form-control" name="scholarship" value="{{ old('scholarship', $user->scholarship) }}">
-                                    </div>
                                 </div>
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                                 <button type="submit" class="btn btn-primary">Save Changes</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                {{-- IFL MODAL --}}
+                <div class="modal fade" id="editIflModal{{ $user->id }}" tabindex="-1" aria-labelledby="editIflModalLabel{{ $user->id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+                        <form method="POST" action="{{ route('users.ifl.update', $user->id) }}" class="modal-content">
+                            @csrf
+                            @method('PUT')
+                            <input type="hidden" name="_ifl_user_id" value="{{ $user->id }}">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="editIflModalLabel{{ $user->id }}">Update IFL Information — {{ $user->first_name }} {{ $user->last_name }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="text-muted small">These details are shown in the faculty member’s Individual Faculty Load.</p>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="ifl_academic_rank_{{ $user->id }}" class="form-label">Academic Rank</label>
+                                        <input id="ifl_academic_rank_{{ $user->id }}" type="text" class="form-control" name="Academic_rank" value="{{ old('Academic_rank', $user->Academic_rank) }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_educational_attainment_{{ $user->id }}" class="form-label">Educational Attainment</label>
+                                        <input id="ifl_educational_attainment_{{ $user->id }}" type="text" class="form-control" name="educational_attainment" value="{{ old('educational_attainment', $user->educational_attainment) }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_scholarship_{{ $user->id }}" class="form-label">Scholarship</label>
+                                        <input id="ifl_scholarship_{{ $user->id }}" type="text" class="form-control" name="scholarship" value="{{ old('scholarship', $user->scholarship) }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_tutorial_class_{{ $user->id }}" class="form-label">Tutorial Class</label>
+                                        <input id="ifl_tutorial_class_{{ $user->id }}" type="text" class="form-control" name="tutorial_class" value="{{ old('tutorial_class', $user->tutorial_class) }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_designation_{{ $user->id }}" class="form-label">Designation</label>
+                                        <input id="ifl_designation_{{ $user->id }}" type="text" class="form-control" name="designation" value="{{ old('designation', $user->designation) }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_employment_status_{{ $user->id }}" class="form-label">Employment Status</label>
+                                        <input id="ifl_employment_status_{{ $user->id }}" type="text" class="form-control" name="employment_status" value="{{ old('employment_status', $user->employment_status) }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_advisory_student_organization_{{ $user->id }}" class="form-label">Advisory Student Organization</label>
+                                        <input id="ifl_advisory_student_organization_{{ $user->id }}" type="text" class="form-control" name="advisory_student_organization" value="{{ old('advisory_student_organization', $user->advisory_student_organization) }}">
+                                    </div>
+                                </div>
+
+                                {{-- research engagement --}}
+                                <hr class="my-4">
+                                <h6 class="mb-1">Research Engagement</h6>
+                                <p class="text-muted small">Add up to three research entries for the IFL.</p>
+                                @php
+                                    $researchEngagementsBySlot = $user->researchEngagements->keyBy('slot');
+                                    $extensionEngagementsBySlot = $user->extensionEngagements->keyBy('slot');
+                                    $isOldIflForUser = (int) old('_ifl_user_id', 0) === (int) $user->id;
+                                    $researchStatuses = [
+                                        'on-going' => 'On-going',
+                                        'finished' => 'Finished',
+                                        'presented' => 'Presented',
+                                        'published' => 'Published',
+                                        'disseminated' => 'Disseminated',
+                                    ];
+                                @endphp
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Research Title</th>
+                                                <th scope="col">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for($extensionSlot = 1; $extensionSlot <= 3; $extensionSlot++)
+                                                @php
+                                                    $extensionEngagement = $extensionEngagementsBySlot->get($extensionSlot);
+                                                    $capacityValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.capacity", $extensionEngagement?->capacity)
+                                                        : $extensionEngagement?->capacity;
+                                                    $activityValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.activity", $extensionEngagement?->activity)
+                                                        : $extensionEngagement?->activity;
+                                                    $statusValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.status", $extensionEngagement?->status)
+                                                        : $extensionEngagement?->status;
+                                                @endphp
+                                                <tr>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="extension_engagements[{{ $extensionSlot }}][capacity]"
+                                                            value="{{ $capacityValue }}"
+                                                            maxlength="150"
+                                                            aria-label="Extension capacity {{ $extensionSlot }}"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="extension_engagements[{{ $extensionSlot }}][activity]"
+                                                            value="{{ $activityValue }}"
+                                                            maxlength="255"
+                                                            aria-label="Extension activity {{ $extensionSlot }}"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <select
+                                                            class="form-select form-select-sm"
+                                                            name="extension_engagements[{{ $extensionSlot }}][status]"
+                                                            aria-label="Extension status {{ $extensionSlot }}"
+                                                        >
+                                                            <option value="">Select status</option>
+                                                            @foreach($researchStatuses as $researchStatusValue => $researchStatusLabel)
+                                                                <option value="{{ $researchStatusValue }}" @selected($statusValue === $researchStatusValue)>
+                                                                    {{ $researchStatusLabel }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                            @endfor
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {{-- Extension engagement --}}
+                                <hr class="my-4">
+                                <h6 class="mb-1">Extension Engagement</h6>
+                                <p class="text-muted small">Add up to three extension entries for the IFL.</p>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Extension Activity</th>
+                                                <th scope="col">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for($researchSlot = 1; $researchSlot <= 3; $researchSlot++)
+                                                @php
+                                                    $researchEngagement = $researchEngagementsBySlot->get($researchSlot);
+                                                    $capacityValue = $isOldIflForUser
+                                                        ? old("research_engagements.$researchSlot.capacity", $researchEngagement?->capacity)
+                                                        : $researchEngagement?->capacity;
+                                                    $titleValue = $isOldIflForUser
+                                                        ? old("research_engagements.$researchSlot.research_title", $researchEngagement?->research_title)
+                                                        : $researchEngagement?->research_title;
+                                                    $statusValue = $isOldIflForUser
+                                                        ? old("research_engagements.$researchSlot.status", $researchEngagement?->status)
+                                                        : $researchEngagement?->status;
+                                                @endphp
+                                                <tr>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="research_engagements[{{ $researchSlot }}][capacity]"
+                                                            value="{{ $capacityValue }}"
+                                                            maxlength="150"
+                                                            aria-label="Research capacity {{ $researchSlot }}"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="research_engagements[{{ $researchSlot }}][research_title]"
+                                                            value="{{ $titleValue }}"
+                                                            maxlength="255"
+                                                            aria-label="Research title {{ $researchSlot }}"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <select
+                                                            class="form-select form-select-sm"
+                                                            name="research_engagements[{{ $researchSlot }}][status]"
+                                                            aria-label="Research status {{ $researchSlot }}"
+                                                        >
+                                                            <option value="">Select status</option>
+                                                            @foreach($researchStatuses as $researchStatusValue => $researchStatusLabel)
+                                                                <option value="{{ $researchStatusValue }}" @selected($statusValue === $researchStatusValue)>
+                                                                    {{ $researchStatusLabel }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                            @endfor
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                @php
+                                    $storedAdvisoryClassCodes = [
+                                        1 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class)),
+                                        2 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_2)),
+                                        3 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_3)),
+                                    ];
+                                    $advisoryClassesForUser = ($advisoryClasses ?? collect())->filter(
+                                        fn ($advisoryClass) => (int) ($advisoryClass->program?->college_id ?? 0) === (int) $user->college_id
+                                    );
+                                @endphp
+                                <h6 class="mt-4 mb-3">Advisory Classes</h6>
+                                @foreach([
+                                    1 => ['input' => 'advisory_class_id_1', 'label' => 'Advisory Class 1'],
+                                    2 => ['input' => 'advisory_class_id_2', 'label' => 'Advisory Class 2'],
+                                    3 => ['input' => 'advisory_class_id_3', 'label' => 'Advisory Class 3'],
+                                ] as $slot => $advisoryField)
+                                    @php
+                                        $inputId = $advisoryField['input'] . '_ifl_' . $user->id;
+                                        $hasOldSelection = session()->hasOldInput($advisoryField['input']);
+                                        $oldSelection = old($advisoryField['input']);
+                                    @endphp
+                                    <div class="mb-3">
+                                        <label for="{{ $inputId }}" class="form-label">{{ $advisoryField['label'] }}</label>
+                                        <select id="{{ $inputId }}" name="{{ $advisoryField['input'] }}" class="form-select">
+                                            <option value="" @selected($hasOldSelection ? $oldSelection === null : $storedAdvisoryClassCodes[$slot] === '')>No advisory class</option>
+                                            @foreach($advisoryClassesForUser as $advisoryClass)
+                                                @php
+                                                    $advisoryClassCode = strtoupper(
+                                                        $advisoryClass->program->program_abbr
+                                                        . $advisoryClass->year_level
+                                                        . $advisoryClass->section
+                                                    );
+                                                    $isSelected = $hasOldSelection
+                                                        ? (string) $oldSelection === (string) $advisoryClass->id
+                                                        : $storedAdvisoryClassCodes[$slot] === $advisoryClassCode;
+                                                @endphp
+                                                <option value="{{ $advisoryClass->id }}" @selected($isSelected)>
+                                                    {{ $advisoryClassCode }} - {{ $advisoryClass->class_count }} students
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-success">Save IFL Details</button>
                             </div>
                         </form>
                     </div>

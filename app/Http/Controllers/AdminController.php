@@ -26,7 +26,7 @@ class AdminController extends Controller
             $collegeId = User::query()->where('id', session('user_id'))->value('college_id');
         }
 
-        $account_usersQuery = User::whereIn('role', [1, 2, 3, 4]);
+        $account_usersQuery = User::with(['researchEngagements', 'extensionEngagements'])->whereIn('role', [1, 2, 3, 4]);
         $faculty_usersQuery = User::whereIn('role', [2, 3, 4]);
 
         // Non-admins should only see users from their own college

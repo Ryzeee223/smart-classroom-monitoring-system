@@ -55,7 +55,7 @@ body {
 .dashboard-welcome {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 1rem;
     margin-bottom: 1.5rem;
     padding: 1.25rem 1.5rem;
@@ -65,20 +65,54 @@ body {
     box-shadow: var(--shadow-soft);
 }
 
-.dashboard-welcome__title {
-    margin: 0;
+.dashboard-profile-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0.6rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
     color: var(--college-green-deep);
-    font-size: clamp(1.35rem, 2.2vw, 1.8rem);
-    font-weight: 800;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.dashboard-welcome__role {
+.dashboard-profile-trigger:hover,
+.dashboard-profile-trigger:focus-visible {
+    background: rgba(47, 143, 98, 0.08);
+    box-shadow: 0 0 0 3px rgba(47, 143, 98, 0.12);
+}
+
+.dashboard-profile-trigger__picture {
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
-    padding: 0.5rem 0.9rem;
+    border: 2px solid rgba(47, 143, 98, 0.28);
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.dashboard-profile-trigger__identity {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+}
+
+.dashboard-profile-trigger__name {
+    line-height: 1.2;
+}
+
+.dashboard-profile-trigger__role {
+    padding: 0.15rem 0.55rem;
     border-radius: 999px;
     background: rgba(47, 143, 98, 0.1);
     color: var(--college-green-deep);
+    font-size: 0.72rem;
     font-weight: 700;
+    line-height: 1.4;
 }
 
 .dashboard-container .stats-card {
@@ -325,17 +359,32 @@ body[data-theme="dark"] .dashboard-welcome {
     background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(31, 55, 74, 0.9));
 }
 
-body[data-theme="dark"] .dashboard-welcome__title,
-body[data-theme="dark"] .dashboard-welcome__role {
+body[data-theme="dark"] .dashboard-profile-trigger {
     color: #e2e8f0;
+}
+
+body[data-theme="dark"] .dashboard-profile-trigger__role {
+    background: rgba(110, 231, 168, 0.14);
+    color: #86efac;
+}
+
+body[data-theme="dark"] .dashboard-profile-trigger:hover,
+body[data-theme="dark"] .dashboard-profile-trigger:focus-visible {
+    background: rgba(110, 231, 168, 0.12);
 }
 
 @media (max-width: 575.98px) {
     .dashboard-welcome {
-        align-items: flex-start;
-        flex-direction: column;
+        align-items: center;
+        flex-direction: row;
         padding: 1rem 1.1rem;
     }
+
+    .dashboard-profile-trigger {
+        gap: 0.5rem;
+        padding: 0.25rem;
+    }
+
 }
 </style>
 
@@ -346,13 +395,87 @@ body[data-theme="dark"] .dashboard-welcome__role {
 
 
             @php
-                $role = (int) (session('user_role') ?? 0);
+                $profileUser = $currentUser ?? null;
+                $profileName = $fullName ?? trim(implode(' ', array_filter([
+                    $profileUser?->first_name,
+                    $profileUser?->middle_name,
+                    $profileUser?->last_name,
+                ])));
+                $profileRole = $roleName ?? 'Unknown';
+                $profilePictureUrl = null;
+                if ($profileUser && !empty($profileUser->profile_picture_mime)) {
+                    $profilePictureUrl = route('profile.picture', [
+                        'user' => $profileUser->id,
+                        'v' => $profileUser->updated_at?->timestamp,
+                    ]);
+                } elseif ($profileUser && !empty($profileUser->profile_picture)) {
+                    $profilePicture = $profileUser->profile_picture;
+                    $profilePictureUrl = str_contains($profilePicture, 'profile_pictures/')
+                        ? asset('storage/' . ltrim($profilePicture, '/'))
+                        : asset('storage/profile_pictures/' . ltrim($profilePicture, '/'));
+                }
+                $profileDetails = [
+                    'Employee ID' => $profileUser?->employee_ID,
+                    'College' => $currentCollegeName ?? null,
+                    'Account Status' => $profileUser?->acc_status,
+                    'Employment Status' => $profileUser?->employment_status,
+                ];
             @endphp
             <div class="container-fluid dashboard-container px-4">
                 <header class="dashboard-welcome">
-                    <h1 class="dashboard-welcome__title">Welcome, {{ $fullName ?: 'User' }}</h1>
-                    <span class="dashboard-welcome__role">{{ $roleName }}</span>
+                    <button
+                        type="button"
+                        class="dashboard-profile-trigger"
+                        data-bs-toggle="modal"
+                        data-bs-target="#dashboardProfileModal"
+                        aria-haspopup="dialog"
+                        aria-label="View profile for {{ $profileName ?: 'User' }}"
+                    >
+                        <img
+                            class="dashboard-profile-trigger__picture"
+                            src="{{ $profilePictureUrl ?? asset('images/default-avatar.png') }}"
+                            alt=""
+                        >
+                        <span class="dashboard-profile-trigger__identity">
+                            <span class="dashboard-profile-trigger__name">{{ $profileName ?: 'User' }}</span>
+                            <span class="dashboard-profile-trigger__role">{{ $profileRole }}</span>
+                        </span>
+                    </button>
                 </header>
+
+                <div class="modal fade" id="dashboardProfileModal" tabindex="-1" aria-labelledby="dashboardProfileModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h2 class="modal-title fs-5" id="dashboardProfileModalLabel">Profile</h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="text-center mb-4">
+                                    <img
+                                        src="{{ $profilePictureUrl ?? asset('images/default-avatar.png') }}"
+                                        alt="Profile picture for {{ $profileName ?: 'User' }}"
+                                        class="rounded-circle mb-3"
+                                        style="width: 128px; height: 128px; object-fit: cover;"
+                                    >
+                                    <h3 class="h5 mb-1">{{ $profileName ?: 'User' }}</h3>
+                                </div>
+                                <dl class="row mb-0">
+                                    @foreach($profileDetails as $label => $value)
+                                        <div class="col-12 col-md-6 mb-3">
+                                            <dt class="text-muted small">{{ $label }}</dt>
+                                            <dd class="mb-0">{{ filled($value) ? $value : 'Not provided' }}</dd>
+                                        </div>
+                                    @endforeach
+                                </dl>
+                            </div>
+                            <div class="modal-footer">
+                                <a href="{{ route('profile') }}" class="btn btn-outline-primary">View full profile</a>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="mb-2 d-flex justify-content-end " style="radius:10px;">
                     </div>
