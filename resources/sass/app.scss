@@ -270,9 +270,68 @@ body[data-theme="dark"] #notificationsModal .text-muted {
     color: #b6c2d1 !important;
 }
 
-body[data-theme="dark"] #notificationsModal .btn-close {
-    filter: invert(1) grayscale(100%) brightness(200%);
-    opacity: .9;
+.modal-content {
+    border: 1px solid rgba(46, 111, 181, 0.12);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
+}
+
+.btn-close {
+    width: 2rem;
+    height: 2rem;
+    padding: .5rem;
+    border-radius: 50%;
+    background-color: rgba(46, 111, 181, 0.12);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d6fb8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+    background-size: .75rem;
+    opacity: 1;
+    transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.btn-close:hover,
+.btn-close:focus-visible {
+    background-color: #2e6fb5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+    box-shadow: 0 0 0 3px rgba(46, 111, 181, 0.2);
+    transform: scale(1.05);
+}
+
+body[data-theme="dark"] .btn-close {
+    background-color: rgba(125, 211, 252, 0.16);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393c5fd' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+}
+
+body[data-theme="dark"] .btn-close:hover,
+body[data-theme="dark"] .btn-close:focus-visible {
+    background-color: #2f8f62;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+    box-shadow: 0 0 0 3px rgba(110, 231, 168, 0.2);
+}
+
+.modal-header,
+.modal-footer {
+    border-color: rgba(46, 111, 181, 0.1);
+    background: rgba(248, 250, 252, 0.8);
+}
+
+.modal-header {
+    padding: 1rem 1.25rem;
+}
+
+.modal-body {
+    padding: 1.25rem;
+}
+
+body[data-theme="dark"] .modal-content {
+    border-color: rgba(148, 163, 184, 0.22);
+    box-shadow: 0 18px 48px rgba(2, 6, 23, 0.45);
+}
+
+body[data-theme="dark"] .modal-header,
+body[data-theme="dark"] .modal-footer {
+    border-color: rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.72);
 }
 
 .modal.fade {

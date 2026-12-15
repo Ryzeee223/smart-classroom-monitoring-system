@@ -43,6 +43,12 @@ class DashboardHeaderTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Riley Jordan Lee')
-            ->assertSee('Program Head');
+            ->assertSee('Program Head')
+            ->assertSee('Update Profile')
+            ->assertSee('Request Letter')
+            ->assertSee(route('profile.name.update'), false)
+            ->assertSee(route('profile.request.store'), false)
+            ->assertSee('Confirm and Send')
+            ->assertSee('rfinsidePortalModal', false);
     }
 }

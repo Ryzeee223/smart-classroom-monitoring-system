@@ -33,20 +33,6 @@
             <span class="sidebar-icon" aria-hidden="true">‹</span>
         </button>
 
-        {{-- notification --}}
-        @if (in_array($role, [2, 3, 4], true))
-             <button type="button"
-            class="notifications-trigger app-sidebar__notifications btn btn-light btn-sm rounded-circle"
-                aria-label="Open notifications"
-            aria-haspopup="dialog"
-            aria-controls="notificationsModal"
-            aria-expanded="false"
-                title="Notifications"
-                data-notifications-url="{{ route('notifications.modal') }}">
-            <span aria-hidden="true" class="notification-icon" style="filter: grayscale(1) brightness(0);">🔔</span>
-        </button>
-        @endif
-       
     </div>
 
     <div class="app-sidebar__body card-body content-scroll">
@@ -98,12 +84,10 @@
         </ul>
     </div>
 
-{{-- this should show the profile name of the user + active school year/semester --}}
-@php
-    $latestSemyr = \App\Models\semyr::query()->latest('id')->first();
-@endphp
-
-@if(session('logged_in'))
+@if(session('logged_in') && request()->routeIs('profile'))
+    @php
+        $latestSemyr = \App\Models\Report::activeTerm();
+    @endphp
     <div class="app-sidebar__term text-center mb-2" style="font-size: .85rem; color:#6c757d;">
         <span class="sidebar-icon" aria-hidden="true">📅</span>
         <div class="sidebar-label">
@@ -122,7 +106,7 @@
 </div>
 
     {{-- log out --}}
-    @if(session('logged_in'))
+    @if(session('logged_in') && request()->routeIs('profile'))
         <div class="app-sidebar__footer " style="margin-bottom: 5rem;">
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
@@ -132,6 +116,7 @@
     @endif
 </nav>
 
+@include('partials.app-header')
 
 
 <style>
@@ -208,15 +193,6 @@
         outline:3px solid rgba(46,111,181,0.35);
         outline-offset:2px;
     }
-    .app-sidebar__notifications{
-        width:36px;
-        height:36px;
-        padding:0;
-        flex:0 0 auto;
-        background: linear-gradient(135deg, var(--college-yellow-soft), #fff);
-        border: 1px solid rgba(243,214,93,0.38);
-        color: var(--college-text);
-    }
     .notification-icon{
         display:inline-block;
         line-height:1;
@@ -238,10 +214,6 @@
     }
     .app-sidebar__nav-link .sidebar-label{
         min-width:0;
-    }
-    .app-sidebar__notifications:focus-visible{
-        outline:3px solid rgba(46,111,181,0.35);
-        outline-offset:2px;
     }
     .app-sidebar__body{flex:1; overflow:auto; padding-right:6px;}
     .app-sidebar__body .nav-link{
@@ -343,17 +315,6 @@
         background: linear-gradient(180deg, #111827 0%, #0f172a 100%);
         border-right: 1px solid rgba(148, 163, 184, 0.16);
         box-shadow: 0 12px 28px rgba(2, 6, 23, 0.45);
-    }
-
-    body[data-theme="dark"] .app-sidebar__notifications {
-        background: linear-gradient(135deg, rgba(243,214,93,0.95), rgba(125,211,252,0.9));
-        border-color: rgba(243,214,93,0.8);
-        color: #0f172a;
-        box-shadow: 0 0 18px rgba(243,214,93,0.35), 0 0 24px rgba(96,165,250,0.22);
-    }
-
-    body[data-theme="dark"] .app-sidebar__notifications .notification-icon {
-        filter: none;
     }
 
     body[data-theme="dark"] .app-sidebar__toggle{
