@@ -171,9 +171,17 @@
             @endphp
             <div class="col-md-9 d-box justify-content-center mt-5">
                 <div class="card rooms-card shadow">
-                    <div class="card-header">
-                        <h2 class="h5 mb-1">Room Utilization</h2>
-                        <p class="text-muted mb-0">Approved permanent schedule time from 07:00 to 6:30, across all seven days</p>
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <h2 class="h5 mb-1">Room Utilization</h2>
+                            <p class="text-muted mb-0">
+                                Approved permanent schedules for {{ $currentSemester }} / {{ $currentSchoolYear }}
+                                (07:00 to 18:30, all seven days)
+                            </p>
+                        </div>
+                        <a href="{{ route('reports.room-utilization.export') }}" class="btn btn-success">
+                            Export to Excel
+                        </a>
                     </div>
 
                     <div class="card-body">
@@ -276,77 +284,7 @@
 
             {{-- Instructional Faculty Load --}}
 
-                <div class="col-md-9 mt-4 d-box">
-                    <div class="card shadow-lg ">
-                        <div class="card-header">
-                            <h5>Individual Faculty Load</h5>
-                        </div>
 
-                        <div class="card-body">
-                            <div class="d-flex flex-wrap gap-2 justify-content-center">
-                                @forelse($facultyMembers as $faculty)
-                                    @php
-                                        $facultyLoadModalId = 'facultyLoadModal' . $faculty->id;
-                                        $facultyName = trim($faculty->first_name . ' ' . $faculty->last_name) ?: 'Faculty';
-                                        $facultyLoadUnits = (float) ($facultyLoads[$faculty->id] ?? 0);
-                                        $facultyOverloadUnits = max($facultyLoadUnits - 18, 0);
-                                    @endphp
-                                    <button
-                                        type="button"
-                                        class="btn btn-outline-primary rounded-pill"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#{{ $facultyLoadModalId }}">
-                                        {{ $facultyName }}
-                                    </button>
-
-                                    
-                                    <div class="modal fade" id="{{ $facultyLoadModalId }}" tabindex="-1" aria-labelledby="{{ $facultyLoadModalId }}Label" aria-hidden="true">
-                                    
-                                        {{-- modal --}}
-                                        <div class="modal-dialog">
-                                            <div class="modal-content">
-                                                <div class="modal-header">
-                                                    <h5 class="modal-title justify-content-center" id="{{ $facultyLoadModalId }}Label">{{ $facultyName }}</h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                                </div>
-
-                                                <div class="modal-body ">
-                                                    {{-- sectioning --}}
-                                                    <div class="row d-flex justify-content-center">
-                                                            <div class="col-md-6">
-                                                                <div class="form-label">Academic Rank: {{ $faculty->Academic_rank ?: 'N/A' }}</div>
-                                                                <div class="form-label">Educational Attainment: {{ $faculty->educational_attainment ?: 'N/A' }}</div>
-                                                                <div class="form-label">Tutorial Class: {{ $faculty->tutorial_class ?: 'N/A' }}</div>
-                                                                <div class="form-label">Advisory Classes: {{ collect([$faculty->Advisory_class, $faculty->Advisory_class_2, $faculty->Advisory_class_3])->filter()->implode(', ') ?: 'Not assigned' }}</div>
-                                                                <div class="form-label">Advisory Student Organization: {{ $faculty->advisory_student_organization ?: 'N/A' }}</div>
-                                                                <div class="form-label">No. of Advisees: {{ $faculty->class_count ?? 'N/A' }}</div>
-                                                                <div class="form-label">Scholarship: {{ $faculty->scholarship ?: 'N/A' }}</div>
-                                                                <div class="form-label">Employment Status: {{ $faculty->employment_status ?: 'N/A' }}</div>
-                                                            </div>
-
-                                                            <div class="col-md-6">
-                                                                <div class="form-label">Designation: {{ $faculty->designation ?: 'N/A' }}</div>
-                                                                <div class="form-label">Equivalent Load Credits: {{ number_format((float) ($faculty->equivalent_load_credits ?? 0), 2) }}</div>
-                                                                <div class="form-label">Total FTE Load: {{ number_format($facultyLoadUnits, 2) }} units</div>
-                                                                <div class="form-label">Overload: {{ number_format($facultyOverloadUnits, 2) }} units</div>
-                                                            </div>
-
-                                                            <div class="d-flex col-md-12">
-                                                                
-                                                            </div>
-                                                    </div>
-
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @empty
-                                    <p class="text-muted mb-0">No faculty available.</p>
-                                @endforelse
-                            </div>
-                        </div>
-                    </div>
-                </div>
 
                 @endif
 

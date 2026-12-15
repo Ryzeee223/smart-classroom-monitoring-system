@@ -556,75 +556,6 @@ body {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php for($extensionSlot = 1; $extensionSlot <= 3; $extensionSlot++): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
-                                                <?php
-                                                    $extensionEngagement = $extensionEngagementsBySlot->get($extensionSlot);
-                                                    $capacityValue = $isOldIflForUser
-                                                        ? old("extension_engagements.$extensionSlot.capacity", $extensionEngagement?->capacity)
-                                                        : $extensionEngagement?->capacity;
-                                                    $activityValue = $isOldIflForUser
-                                                        ? old("extension_engagements.$extensionSlot.activity", $extensionEngagement?->activity)
-                                                        : $extensionEngagement?->activity;
-                                                    $statusValue = $isOldIflForUser
-                                                        ? old("extension_engagements.$extensionSlot.status", $extensionEngagement?->status)
-                                                        : $extensionEngagement?->status;
-                                                ?>
-                                                <tr>
-                                                    <td>
-                                                        <input
-                                                            type="text"
-                                                            class="form-control form-control-sm"
-                                                            name="extension_engagements[<?php echo e($extensionSlot); ?>][capacity]"
-                                                            value="<?php echo e($capacityValue); ?>"
-                                                            maxlength="150"
-                                                            aria-label="Extension capacity <?php echo e($extensionSlot); ?>"
-                                                        >
-                                                    </td>
-                                                    <td>
-                                                        <input
-                                                            type="text"
-                                                            class="form-control form-control-sm"
-                                                            name="extension_engagements[<?php echo e($extensionSlot); ?>][activity]"
-                                                            value="<?php echo e($activityValue); ?>"
-                                                            maxlength="255"
-                                                            aria-label="Extension activity <?php echo e($extensionSlot); ?>"
-                                                        >
-                                                    </td>
-                                                    <td>
-                                                        <select
-                                                            class="form-select form-select-sm"
-                                                            name="extension_engagements[<?php echo e($extensionSlot); ?>][status]"
-                                                            aria-label="Extension status <?php echo e($extensionSlot); ?>"
-                                                        >
-                                                            <option value="">Select status</option>
-                                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $researchStatuses; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $researchStatusValue => $researchStatusLabel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
-                                                                <option value="<?php echo e($researchStatusValue); ?>" <?php if($statusValue === $researchStatusValue): echo 'selected'; endif; ?>>
-                                                                    <?php echo e($researchStatusLabel); ?>
-
-                                                                </option>
-                                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
-                                                        </select>
-                                                    </td>
-                                                </tr>
-                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endfor; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                
-                                <hr class="my-4">
-                                <h6 class="mb-1">Extension Engagement</h6>
-                                <p class="text-muted small">Add up to three extension entries for the IFL.</p>
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-sm align-middle mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th scope="col">Capacity</th>
-                                                <th scope="col">Extension Activity</th>
-                                                <th scope="col">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
                                             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php for($researchSlot = 1; $researchSlot <= 3; $researchSlot++): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                                                 <?php
                                                     $researchEngagement = $researchEngagementsBySlot->get($researchSlot);
@@ -664,6 +595,75 @@ body {
                                                             class="form-select form-select-sm"
                                                             name="research_engagements[<?php echo e($researchSlot); ?>][status]"
                                                             aria-label="Research status <?php echo e($researchSlot); ?>"
+                                                        >
+                                                            <option value="">Select status</option>
+                                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $researchStatuses; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $researchStatusValue => $researchStatusLabel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                                <option value="<?php echo e($researchStatusValue); ?>" <?php if($statusValue === $researchStatusValue): echo 'selected'; endif; ?>>
+                                                                    <?php echo e($researchStatusLabel); ?>
+
+                                                                </option>
+                                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endfor; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                
+                                <hr class="my-4">
+                                <h6 class="mb-1">Extension Engagement</h6>
+                                <p class="text-muted small">Add up to three extension entries for the IFL.</p>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Extension Activity</th>
+                                                <th scope="col">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php for($extensionSlot = 1; $extensionSlot <= 3; $extensionSlot++): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                <?php
+                                                    $extensionEngagement = $extensionEngagementsBySlot->get($extensionSlot);
+                                                    $capacityValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.capacity", $extensionEngagement?->capacity)
+                                                        : $extensionEngagement?->capacity;
+                                                    $activityValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.activity", $extensionEngagement?->activity)
+                                                        : $extensionEngagement?->activity;
+                                                    $statusValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.status", $extensionEngagement?->status)
+                                                        : $extensionEngagement?->status;
+                                                ?>
+                                                <tr>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="extension_engagements[<?php echo e($extensionSlot); ?>][capacity]"
+                                                            value="<?php echo e($capacityValue); ?>"
+                                                            maxlength="150"
+                                                            aria-label="Extension capacity <?php echo e($extensionSlot); ?>"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="extension_engagements[<?php echo e($extensionSlot); ?>][activity]"
+                                                            value="<?php echo e($activityValue); ?>"
+                                                            maxlength="255"
+                                                            aria-label="Extension activity <?php echo e($extensionSlot); ?>"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <select
+                                                            class="form-select form-select-sm"
+                                                            name="extension_engagements[<?php echo e($extensionSlot); ?>][status]"
+                                                            aria-label="Extension status <?php echo e($extensionSlot); ?>"
                                                         >
                                                             <option value="">Select status</option>
                                                             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $researchStatuses; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $researchStatusValue => $researchStatusLabel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>

@@ -593,6 +593,7 @@ Route::get('/partials.approve/{id}',[App\Http\Controllers\RequestController::cla
 Route::get('/partials.notifications-modal/{id}',[App\Http\Controllers\RequestController::class, 'showreason'])->name('showReqReason');
 
 Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+Route::get('/reports/room-utilization/export', [ReportController::class, 'exportRoomUtilization'])->name('reports.room-utilization.export');
 
 Route::post('/reports/generate', [ReportController::class, 'generate'])->name('reports.generate');
 Route::get('/reports/ifl', [ReportController::class, 'showIFL'])->name('reports.ifl');

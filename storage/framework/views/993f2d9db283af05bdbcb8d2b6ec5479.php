@@ -656,6 +656,10 @@
                                     <span style="font-weight:bold;">E. Official Time:</span> <span id="official-time"></span>
                                 </div>
 
+                                <div>
+                                    <span style="font-weight:bold;">F. Continuation Time:</span> <span id="Continuation-time"></span>
+                                </div>
+
                             </div>
                             <div class="d-flex justify-content-end">
                                 <button class="btn btn-primary form-control">Generate</button>

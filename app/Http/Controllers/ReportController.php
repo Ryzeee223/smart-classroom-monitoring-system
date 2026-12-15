@@ -24,7 +24,7 @@ class ReportController extends Controller
         $now = $selectedDate ? Carbon::parse($selectedDate) : Carbon::now();
         $todayDate = $now->toDateString();
 
-        $semesterRecord = semyr::latest('id')->first();
+        $semesterRecord = Report::activeTerm();
         $currentSemester = $semesterRecord?->semester ?? 'Current Semester';
         $currentSchoolYear = $semesterRecord?->school_year ?? 'Current School Year';
         
@@ -141,97 +141,11 @@ class ReportController extends Controller
         })->sortBy(fn ($item) => $item['start_datetime']?->timestamp ?? PHP_INT_MAX)->values();
 
         if ($isDean && $currentUser?->college_id) {
-            $rooms = room::query()
-                ->with([
-                    'building',
-                    'schedules' => fn ($query) => $query
-                        ->select([
-                            'id',
-                            'room_id',
-                            'user_id',
-                            'course_id',
-                            'program_id',
-                            'year_level',
-                            'section',
-                            'day',
-                            'start_time',
-                            'end_time',
-                            'Semester',
-                            'School_year',
-                            'type',
-                            'status',
-                            'temporary_date',
-                        ])
-                        ->with([
-                            'User:id,first_name,middle_name,last_name,role,college_id',
-                            'course:id,course_code,course_name',
-                            'programs:id,program_abbr',
-                        ])
-                        ->orderBy('School_year')
-                        ->orderBy('Semester')
-                        ->orderBy('day')
-                        ->orderBy('start_time'),
-                ])
-                ->get();
-
-            $dayStartMinutes = 7 * 60;
-            $dayEndMinutes = 18 * 60 + 30;
-            $availableMinutesPerWeek = ($dayEndMinutes - $dayStartMinutes) * 7;
-
-            $rooms->each(function (room $room) use ($dayStartMinutes, $dayEndMinutes, $availableMinutesPerWeek): void {
-                $scheduledMinutes = 0;
-
-                $approvedPermanentSchedules = $room->schedules->filter(
-                    fn ($schedule) => strtolower(trim((string) $schedule->type)) === 'permanent'
-                        && strtolower(trim((string) $schedule->status)) === 'approved'
-                );
-
-                foreach ($approvedPermanentSchedules->groupBy(fn ($schedule) => substr(strtolower(trim((string) $schedule->day)), 0, 3)) as $daySchedules) {
-                    $intervals = $daySchedules->map(function ($schedule) use ($dayStartMinutes, $dayEndMinutes): ?array {
-                        $start = Carbon::parse($schedule->start_time);
-                        $end = Carbon::parse($schedule->end_time);
-                        $startMinutes = max($dayStartMinutes, ($start->hour * 60) + $start->minute);
-                        $endMinutes = min($dayEndMinutes, ($end->hour * 60) + $end->minute);
-
-                        return $endMinutes > $startMinutes ? [$startMinutes, $endMinutes] : null;
-                    })->filter()->sortBy(0)->values();
-
-                    $currentInterval = null;
-                    foreach ($intervals as [$start, $end]) {
-                        if ($currentInterval === null) {
-                            $currentInterval = [$start, $end];
-                            continue;
-                        }
-
-                        if ($start <= $currentInterval[1]) {
-                            $currentInterval[1] = max($currentInterval[1], $end);
-                            continue;
-                        }
-
-                        $scheduledMinutes += $currentInterval[1] - $currentInterval[0];
-                        $currentInterval = [$start, $end];
-                    }
-
-                    if ($currentInterval !== null) {
-                        $scheduledMinutes += $currentInterval[1] - $currentInterval[0];
-                    }
-                }
-
-                $room->setAttribute(
-                    'utilization_percentage',
-                    round(($scheduledMinutes / $availableMinutesPerWeek) * 100, 1)
-                );
-                $room->setAttribute('scheduled_hours_per_week', round($scheduledMinutes / 60, 1));
-            });
-
-            $rooms->each(function (room $room) use ($collegeId): void {
-                $room->setRelation(
-                    'displaySchedules',
-                    $room->schedules
-                        ->filter(fn ($schedule) => (int) ($schedule->User?->college_id ?? 0) === $collegeId)
-                        ->values()
-                );
-            });
+            $rooms = $this->loadRoomUtilizationRooms(
+                (int) $currentUser->college_id,
+                $semesterRecord?->semester,
+                $semesterRecord?->school_year
+            );
         }
 
         $nextClass = $facultySchedules->first();
@@ -249,6 +163,189 @@ class ReportController extends Controller
             'displayrep' => $displayrep,
             'selectedDate' => $todayDate,
         ]);
+    }
+
+    public function exportRoomUtilization()
+    {
+        $currentUser = users::find(session('user_id'));
+        abort_unless((int) ($currentUser?->role ?? 0) === 2 && $currentUser?->college_id, 403);
+
+        $semesterYear = Report::activeTerm();
+        $rooms = $this->loadRoomUtilizationRooms(
+            (int) $currentUser->college_id,
+            $semesterYear?->semester,
+            $semesterYear?->school_year
+        );
+        $availableRoomHoursPerWeek = 80.5;
+        $escape = static fn ($value) => htmlspecialchars((string) ($value ?? 'N/A'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        return response()->streamDownload(function () use ($rooms, $semesterYear, $availableRoomHoursPerWeek, $escape): void {
+            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>';
+            echo '<h2>Room Utilization Report</h2>';
+            echo '<p>School year: ' . $escape($semesterYear?->school_year ?? 'N/A')
+                . ' | ' . $escape($semesterYear?->semester ?? 'N/A') . '</p>';
+            echo '<table border="1"><thead><tr>';
+            echo '<th>Room</th><th>Building</th><th>Utilization (%)</th><th>Scheduled Hours / Week</th>';
+            echo '<th>Available Hours / Week</th><th>Day</th><th>Time</th><th>Class</th><th>Course Code</th>';
+            echo '<th>Course</th><th>Scheduled User</th><th>Semester</th><th>School Year</th>';
+            echo '</tr></thead><tbody>';
+
+            foreach ($rooms as $room) {
+                $schedules = $room->displaySchedules;
+                if ($schedules->isEmpty()) {
+                    echo '<tr>';
+                    echo '<td>' . $escape($room->room_name) . '</td>';
+                    echo '<td>' . $escape($room->building?->bldg_abbr) . '</td>';
+                    echo '<td>' . $escape(number_format($room->utilization_percentage, 1)) . '</td>';
+                    echo '<td>' . $escape(number_format($room->scheduled_hours_per_week, 1)) . '</td>';
+                    echo '<td>' . $escape(number_format($availableRoomHoursPerWeek, 1)) . '</td>';
+                    echo '<td colspan="8"></td>';
+                    echo '</tr>';
+                    continue;
+                }
+
+                foreach ($schedules as $schedule) {
+                    $facultyName = trim(implode(' ', array_filter([
+                        $schedule->User?->first_name,
+                        $schedule->User?->middle_name,
+                        $schedule->User?->last_name,
+                    ])));
+                    $className = ($schedule->programs?->program_abbr ?? 'Program unavailable')
+                        . $schedule->year_level
+                        . $schedule->section;
+                    $time = $schedule->start_time && $schedule->end_time
+                        ? Carbon::parse($schedule->start_time)->format('g:i A')
+                            . ' - ' . Carbon::parse($schedule->end_time)->format('g:i A')
+                        : 'Time unavailable';
+
+                    echo '<tr>';
+                    echo '<td>' . $escape($room->room_name) . '</td>';
+                    echo '<td>' . $escape($room->building?->bldg_abbr) . '</td>';
+                    echo '<td>' . $escape(number_format($room->utilization_percentage, 1)) . '</td>';
+                    echo '<td>' . $escape(number_format($room->scheduled_hours_per_week, 1)) . '</td>';
+                    echo '<td>' . $escape(number_format($availableRoomHoursPerWeek, 1)) . '</td>';
+                    echo '<td>' . $escape($schedule->day) . '</td>';
+                    echo '<td>' . $escape($time) . ($schedule->temporary_date
+                        ? '<br>' . $escape(Carbon::parse($schedule->temporary_date)->format('M j, Y'))
+                        : '') . '</td>';
+                    echo '<td>' . $escape($className) . '</td>';
+                    echo '<td>' . $escape($schedule->course?->course_code) . '</td>';
+                    echo '<td>' . $escape($schedule->course?->course_name) . '</td>';
+                    echo '<td>' . $escape($facultyName ?: 'User unavailable') . '</td>';
+                    echo '<td>' . $escape($schedule->Semester) . '</td>';
+                    echo '<td>' . $escape($schedule->School_year) . '</td>';
+                    echo '</tr>';
+                }
+            }
+
+            if ($rooms->isEmpty()) {
+                echo '<tr><td colspan="13">No rooms available to display.</td></tr>';
+            }
+
+            echo '</tbody></table></body></html>';
+        }, 'room-utilization-' . Carbon::now()->format('Y-m-d') . '.xls', [
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+        ]);
+    }
+
+    private function loadRoomUtilizationRooms(int $collegeId, ?string $semester, ?string $schoolYear)
+    {
+        $rooms = room::query()
+            ->with([
+                'building',
+                'schedules' => fn ($query) => $query
+                    ->when(
+                        filled($semester) && filled($schoolYear),
+                        fn ($query) => $query
+                            ->where('Semester', $semester)
+                            ->where('School_year', $schoolYear),
+                        fn ($query) => $query->whereRaw('1 = 0')
+                    )
+                    ->select([
+                        'id',
+                        'room_id',
+                        'user_id',
+                        'course_id',
+                        'program_id',
+                        'year_level',
+                        'section',
+                        'day',
+                        'start_time',
+                        'end_time',
+                        'Semester',
+                        'School_year',
+                        'type',
+                        'status',
+                        'temporary_date',
+                    ])
+                    ->with([
+                        'User:id,first_name,middle_name,last_name,role,college_id',
+                        'course:id,course_code,course_name',
+                        'programs:id,program_abbr',
+                    ])
+                    ->orderBy('School_year')
+                    ->orderBy('Semester')
+                    ->orderBy('day')
+                    ->orderBy('start_time'),
+            ])
+            ->get();
+
+        $dayStartMinutes = 7 * 60;
+        $dayEndMinutes = 18 * 60 + 30;
+        $availableMinutesPerWeek = ($dayEndMinutes - $dayStartMinutes) * 7;
+
+        $rooms->each(function (room $room) use ($dayStartMinutes, $dayEndMinutes, $availableMinutesPerWeek, $collegeId): void {
+            $scheduledMinutes = 0;
+            $approvedPermanentSchedules = $room->schedules->filter(
+                fn ($schedule) => strtolower(trim((string) $schedule->type)) === 'permanent'
+                    && strtolower(trim((string) $schedule->status)) === 'approved'
+            );
+
+            foreach ($approvedPermanentSchedules->groupBy(fn ($schedule) => substr(strtolower(trim((string) $schedule->day)), 0, 3)) as $daySchedules) {
+                $intervals = $daySchedules->map(function ($schedule) use ($dayStartMinutes, $dayEndMinutes): ?array {
+                    $start = Carbon::parse($schedule->start_time);
+                    $end = Carbon::parse($schedule->end_time);
+                    $startMinutes = max($dayStartMinutes, ($start->hour * 60) + $start->minute);
+                    $endMinutes = min($dayEndMinutes, ($end->hour * 60) + $end->minute);
+
+                    return $endMinutes > $startMinutes ? [$startMinutes, $endMinutes] : null;
+                })->filter()->sortBy(0)->values();
+
+                $currentInterval = null;
+                foreach ($intervals as [$start, $end]) {
+                    if ($currentInterval === null) {
+                        $currentInterval = [$start, $end];
+                        continue;
+                    }
+
+                    if ($start <= $currentInterval[1]) {
+                        $currentInterval[1] = max($currentInterval[1], $end);
+                        continue;
+                    }
+
+                    $scheduledMinutes += $currentInterval[1] - $currentInterval[0];
+                    $currentInterval = [$start, $end];
+                }
+
+                if ($currentInterval !== null) {
+                    $scheduledMinutes += $currentInterval[1] - $currentInterval[0];
+                }
+            }
+
+            $room->setAttribute(
+                'utilization_percentage',
+                round(($scheduledMinutes / $availableMinutesPerWeek) * 100, 1)
+            );
+            $room->setAttribute('scheduled_hours_per_week', round($scheduledMinutes / 60, 1));
+            $room->setRelation(
+                'displaySchedules',
+                $room->schedules
+                    ->filter(fn ($schedule) => (int) ($schedule->User?->college_id ?? 0) === $collegeId)
+                    ->values()
+            );
+        });
+
+        return $rooms;
     }
    
     public function GetAttendance(Request $request)

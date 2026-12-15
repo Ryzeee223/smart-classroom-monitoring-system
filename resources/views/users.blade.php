@@ -554,74 +554,6 @@ body {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            @for($extensionSlot = 1; $extensionSlot <= 3; $extensionSlot++)
-                                                @php
-                                                    $extensionEngagement = $extensionEngagementsBySlot->get($extensionSlot);
-                                                    $capacityValue = $isOldIflForUser
-                                                        ? old("extension_engagements.$extensionSlot.capacity", $extensionEngagement?->capacity)
-                                                        : $extensionEngagement?->capacity;
-                                                    $activityValue = $isOldIflForUser
-                                                        ? old("extension_engagements.$extensionSlot.activity", $extensionEngagement?->activity)
-                                                        : $extensionEngagement?->activity;
-                                                    $statusValue = $isOldIflForUser
-                                                        ? old("extension_engagements.$extensionSlot.status", $extensionEngagement?->status)
-                                                        : $extensionEngagement?->status;
-                                                @endphp
-                                                <tr>
-                                                    <td>
-                                                        <input
-                                                            type="text"
-                                                            class="form-control form-control-sm"
-                                                            name="extension_engagements[{{ $extensionSlot }}][capacity]"
-                                                            value="{{ $capacityValue }}"
-                                                            maxlength="150"
-                                                            aria-label="Extension capacity {{ $extensionSlot }}"
-                                                        >
-                                                    </td>
-                                                    <td>
-                                                        <input
-                                                            type="text"
-                                                            class="form-control form-control-sm"
-                                                            name="extension_engagements[{{ $extensionSlot }}][activity]"
-                                                            value="{{ $activityValue }}"
-                                                            maxlength="255"
-                                                            aria-label="Extension activity {{ $extensionSlot }}"
-                                                        >
-                                                    </td>
-                                                    <td>
-                                                        <select
-                                                            class="form-select form-select-sm"
-                                                            name="extension_engagements[{{ $extensionSlot }}][status]"
-                                                            aria-label="Extension status {{ $extensionSlot }}"
-                                                        >
-                                                            <option value="">Select status</option>
-                                                            @foreach($researchStatuses as $researchStatusValue => $researchStatusLabel)
-                                                                <option value="{{ $researchStatusValue }}" @selected($statusValue === $researchStatusValue)>
-                                                                    {{ $researchStatusLabel }}
-                                                                </option>
-                                                            @endforeach
-                                                        </select>
-                                                    </td>
-                                                </tr>
-                                            @endfor
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                {{-- Extension engagement --}}
-                                <hr class="my-4">
-                                <h6 class="mb-1">Extension Engagement</h6>
-                                <p class="text-muted small">Add up to three extension entries for the IFL.</p>
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-sm align-middle mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th scope="col">Capacity</th>
-                                                <th scope="col">Extension Activity</th>
-                                                <th scope="col">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
                                             @for($researchSlot = 1; $researchSlot <= 3; $researchSlot++)
                                                 @php
                                                     $researchEngagement = $researchEngagementsBySlot->get($researchSlot);
@@ -661,6 +593,74 @@ body {
                                                             class="form-select form-select-sm"
                                                             name="research_engagements[{{ $researchSlot }}][status]"
                                                             aria-label="Research status {{ $researchSlot }}"
+                                                        >
+                                                            <option value="">Select status</option>
+                                                            @foreach($researchStatuses as $researchStatusValue => $researchStatusLabel)
+                                                                <option value="{{ $researchStatusValue }}" @selected($statusValue === $researchStatusValue)>
+                                                                    {{ $researchStatusLabel }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                            @endfor
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {{-- Extension engagement --}}
+                                <hr class="my-4">
+                                <h6 class="mb-1">Extension Engagement</h6>
+                                <p class="text-muted small">Add up to three extension entries for the IFL.</p>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Extension Activity</th>
+                                                <th scope="col">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for($extensionSlot = 1; $extensionSlot <= 3; $extensionSlot++)
+                                                @php
+                                                    $extensionEngagement = $extensionEngagementsBySlot->get($extensionSlot);
+                                                    $capacityValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.capacity", $extensionEngagement?->capacity)
+                                                        : $extensionEngagement?->capacity;
+                                                    $activityValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.activity", $extensionEngagement?->activity)
+                                                        : $extensionEngagement?->activity;
+                                                    $statusValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.status", $extensionEngagement?->status)
+                                                        : $extensionEngagement?->status;
+                                                @endphp
+                                                <tr>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="extension_engagements[{{ $extensionSlot }}][capacity]"
+                                                            value="{{ $capacityValue }}"
+                                                            maxlength="150"
+                                                            aria-label="Extension capacity {{ $extensionSlot }}"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="extension_engagements[{{ $extensionSlot }}][activity]"
+                                                            value="{{ $activityValue }}"
+                                                            maxlength="255"
+                                                            aria-label="Extension activity {{ $extensionSlot }}"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <select
+                                                            class="form-select form-select-sm"
+                                                            name="extension_engagements[{{ $extensionSlot }}][status]"
+                                                            aria-label="Extension status {{ $extensionSlot }}"
                                                         >
                                                             <option value="">Select status</option>
                                                             @foreach($researchStatuses as $researchStatusValue => $researchStatusLabel)
