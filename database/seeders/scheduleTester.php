@@ -3,47 +3,40 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+
 use Carbon\Carbon;
-use App\Models\User;
 use App\Models\Schedule;
-use App\Models\Programs;
-use App\Models\Course;
-use App\Models\room;
 
 class scheduleTester extends Seeder
 {
+    /**
+     * Run the database seeds.
+     */
     public function run(): void
     {
-        $this->call(InitAcc::class);
-
         $now = Carbon::now();
-        $user = User::where('employee_ID', '44-4444')->firstOrFail();
-        $room = room::where('room_name', 'CC101')->firstOrFail();
-        $program = Programs::where('program_abbr', 'BSIT')->firstOrFail();
-        $course = Course::where('course_code', 'IT101')->firstOrFail();
+        $timenow = $now->toTimeString();
+        $endtime = $now->copy()->addMinutes(5)->toTimeString(); //adjust the minute to make it longer
+        Schedule::create([
+            'user_id' => 2, //change me depending on the user
+            'room_id' => 1,
+            'program_id' => 1,
+            'course_id' => 1,
 
-        Schedule::updateOrCreate(
-            [
-                'user_id' => '2',
-                'room_id' => '2',
-                'program_id' => $program->id,
-                'course_id' => $course->id,
-                'year_level' => '1',
-                'section' => 'A',
-                'Semester' => '1st Sem',
-                'School_year' => '2025-2026',
-                'day' => $now->format('l'),
-            ],
-            [
-                'sched_Status' => 'Regular',
-                'start_time' => $now->toTimeString(),
-                'end_time' => $now->copy()->addMinutes(5)->toTimeString(),
-                'type' => 'permanent',
-                'status' => 'approved',
-                'units' => 3,
-                'temporary_date' => null,
-            ]
-        );
+            'year_level' => '1',
+            'section' => 'A',
+            'Semester' => '1st Sem', //change me if you want to test different semesters
+            // always use: midyear,1st Sem,2nd Sem 
+            'School_year' => '2025-2026',
+            'sched_Status' => 'Regular',
+            'day' => $now->format('l'),
+            'start_time' => $timenow, 
+            'end_time' => $endtime,
+            'type' => 'Permanent',   
+            'status' => 'approved',
+            'units' => 3,
+            'temporary_date' => null, // Set to null for regular schedules
+        ]);
 
     }
 }

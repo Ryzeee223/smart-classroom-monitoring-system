@@ -1,6 +1,7 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClient.h>
+#include <ESPmDNS.h>
 #include <SPI.h>
 #include <MFRC522.h>
 #include <Adafruit_GFX.h>
@@ -31,7 +32,9 @@ const char* password = "RZE-2004";
 // const char* ssid= "Ryze";
 // const char* password= "Rize212004";
 
-const char* apiBaseUrl = "http://192.168.100.2:8000/api";
+const char* apiServerHost = "ryzee";
+const uint16_t apiServerPort = 8000;
+const char* apiDeviceHost = "rfinside-evaluation";
 
 const char* room = "CC101";
 
@@ -48,6 +51,38 @@ unsigned long attendanceDisplayUntil = 0;
 unsigned long lastLcdPoll = 0;
 String lastClassDisplayPayload = "";
 bool classDisplayNeedsRefresh = true;
+bool mdnsStarted = false;
+
+void startMdns();
+
+String buildApiUrl(const String& path) {
+  if (WiFi.status() != WL_CONNECTED) {
+    return "";
+  }
+
+  startMdns();
+  if (!mdnsStarted) return "";
+
+  const IPAddress serverIp = MDNS.queryHost(apiServerHost, 2000);
+  if (serverIp == IPAddress(0, 0, 0, 0)) {
+    Serial.printf("[mDNS] Could not resolve %s.local\n", apiServerHost);
+    return "";
+  }
+
+  Serial.printf("[mDNS] %s.local resolved to %s\n", apiServerHost, serverIp.toString().c_str());
+  return "http://" + serverIp.toString() + ":" + String(apiServerPort) + "/api" + path;
+}
+
+void startMdns() {
+  if (WiFi.status() == WL_CONNECTED && !mdnsStarted) {
+    mdnsStarted = MDNS.begin(apiDeviceHost);
+    if (mdnsStarted) {
+      Serial.printf("[mDNS] Scanner discovery ready as %s.local\n", apiDeviceHost);
+    } else {
+      Serial.println("[mDNS] Failed to start mDNS.");
+    }
+  }
+}
 
 // --- Helper Function to Update TFT Text Layout ---
 void updateTftText(String line1, String line2, uint16_t textColor = ILI9341_WHITE) {
@@ -93,6 +128,10 @@ void checkWiFiConnection() {
     if (wasConnected) {
       updateTftText("WiFi Lost!", "Reconnecting...");
       wasConnected = false;
+      if (mdnsStarted) {
+        MDNS.end();
+        mdnsStarted = false;
+      }
     }
     
     WiFi.disconnect();
@@ -106,20 +145,26 @@ void checkWiFiConnection() {
 
     if (WiFi.status() == WL_CONNECTED) {
       wasConnected = true;
+      startMdns();
       updateTftText("RFInsiDe Active", "Scan RFID Card..");
     }
   }
 }
 
 // --- Function to Handle HTTP POST Scans ---
-void postScan(const String& scanUrl, const String& jsonPayload, bool showAttendance = false) {
+void postScan(const String& apiPath, const String& jsonPayload, bool showAttendance = false) {
   if (WiFi.status() != WL_CONNECTED) {
     updateTftText("No local WiFi", "Scan not sent", ILI9341_RED);
     return;
   }
 
-  WiFiClient client;
+  const String scanUrl = buildApiUrl(apiPath);
+  if (scanUrl.isEmpty()) {
+    updateTftText("API discovery", "failed", ILI9341_RED);
+    return;
+  }
 
+  WiFiClient client;
   HTTPClient http;
   if (http.begin(client, scanUrl)) {
     http.setConnectTimeout(2500);
@@ -174,7 +219,11 @@ void pollLcdDisplay() {
   WiFiClient client;
 
   HTTPClient http;
-  String lcdRequestUrl = String(apiBaseUrl) + "/live-classrooms?room=" + room;
+  String lcdRequestUrl = buildApiUrl(String("/live-classrooms?room=") + room);
+  if (lcdRequestUrl.isEmpty()) {
+    return;
+  }
+
   if (http.begin(client, lcdRequestUrl)) {
     http.setConnectTimeout(2500);
     http.setTimeout(3000);
@@ -257,13 +306,12 @@ void setup() {
   if (WiFi.status() == WL_CONNECTED) {
     wasConnected = true;
     Serial.printf("[WiFi] Device IP: %s\n", WiFi.localIP().toString().c_str());
-    Serial.printf("[API] Base URL: %s\n", apiBaseUrl);
+    startMdns();
     updateTftText("Local WiFi", "Connected");
     delay(1000);
   } else {
     wasConnected = false;
     Serial.println("[WiFi] Could not join the configured local network.");
-    Serial.printf("[API] Expected server: %s\n", apiBaseUrl);
     updateTftText("WiFi unavailable", "Retrying...");
   }
 }
@@ -298,10 +346,10 @@ void loop() {
 
   // Send requests based on your chosen scan mode
   if (scanMode == SETTINGS_MODE || scanMode == BOTH_MODE) {
-    postScan(String(apiBaseUrl) + "/rfid-scan", jsonPayload, false);
+    postScan("/rfid-scan", jsonPayload, false);
   }
   if (scanMode == ATTENDANCE_MODE || scanMode == BOTH_MODE) {
-    postScan(String(apiBaseUrl) + "/attendance-scan?format=lcd", jsonPayload, true);
+    postScan("/attendance-scan?format=lcd", jsonPayload, true);
   }
 
   mfrc522.PICC_HaltA();

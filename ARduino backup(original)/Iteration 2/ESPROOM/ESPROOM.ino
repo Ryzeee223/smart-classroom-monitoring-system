@@ -1,6 +1,7 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClient.h>
+#include <ESPmDNS.h>
 #include <SPI.h>
 #include <MFRC522.h>
 #include <Adafruit_GFX.h>
@@ -28,7 +29,9 @@ const char* password = "RZE-2004";
 // const char* ssid ="vivo Y02A";
 // const char* password="okay2314";
 
-const char* apiBaseUrl = "http://192.168.100.2:8000/api";
+const char* apiServerHost = "ryzee";
+const uint16_t apiServerPort = 8000;
+const char* apiDeviceHost = "rfinside-room";
 const char* room = "CC101";
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);
@@ -41,6 +44,38 @@ unsigned long attendanceDisplayUntil = 0;
 unsigned long lastLcdPoll = 0;
 String lastClassDisplayPayload = "";
 bool classDisplayNeedsRefresh = true;
+bool mdnsStarted = false;
+
+void startMdns();
+
+String buildApiUrl(const String& path) {
+  if (WiFi.status() != WL_CONNECTED) {
+    return "";
+  }
+
+  startMdns();
+  if (!mdnsStarted) return "";
+
+  const IPAddress serverIp = MDNS.queryHost(apiServerHost, 2000);
+  if (serverIp == IPAddress(0, 0, 0, 0)) {
+    Serial.printf("[mDNS] Could not resolve %s.local\n", apiServerHost);
+    return "";
+  }
+
+  Serial.printf("[mDNS] %s.local resolved to %s\n", apiServerHost, serverIp.toString().c_str());
+  return "http://" + serverIp.toString() + ":" + String(apiServerPort) + "/api" + path;
+}
+
+void startMdns() {
+  if (WiFi.status() == WL_CONNECTED && !mdnsStarted) {
+    mdnsStarted = MDNS.begin(apiDeviceHost);
+    if (mdnsStarted) {
+      Serial.printf("[mDNS] Scanner discovery ready as %s.local\n", apiDeviceHost);
+    } else {
+      Serial.println("[mDNS] Failed to start mDNS.");
+    }
+  }
+}
 
 // --- Helper Function to Update TFT Text Layout ---
 void updateTftText(String line1, String line2, uint16_t textColor = ILI9341_WHITE) {
@@ -85,6 +120,10 @@ void checkWiFiConnection() {
     if (wasConnected) {
       updateTftText("WiFi Lost!", "Reconnecting...");
       wasConnected = false;
+      if (mdnsStarted) {
+        MDNS.end();
+        mdnsStarted = false;
+      }
     }
     
     WiFi.disconnect();
@@ -97,6 +136,7 @@ void checkWiFiConnection() {
 
     if (WiFi.status() == WL_CONNECTED) {
       wasConnected = true;
+      startMdns();
       updateTftText("RFInsiDe Active", "Scan RFID Card..");
     }
   }
@@ -112,7 +152,12 @@ void postScan(const String& jsonPayload) {
   WiFiClient client;
 
   HTTPClient http;
-  const String attendanceUrl = String(apiBaseUrl) + "/attendance-scan?format=lcd";
+  const String attendanceUrl = buildApiUrl("/attendance-scan?format=lcd");
+  if (attendanceUrl.isEmpty()) {
+    updateTftText("API discovery", "failed", ILI9341_RED);
+    return;
+  }
+
   if (http.begin(client, attendanceUrl)) {
     http.setConnectTimeout(2500);
     http.setTimeout(3000);
@@ -160,7 +205,11 @@ void pollLcdDisplay() {
   WiFiClient client;
 
   HTTPClient http;
-  String lcdRequestUrl = String(apiBaseUrl) + "/live-classrooms?room=" + room;
+  String lcdRequestUrl = buildApiUrl(String("/live-classrooms?room=") + room);
+  if (lcdRequestUrl.isEmpty()) {
+    return;
+  }
+
   if (http.begin(client, lcdRequestUrl)) {
     http.setConnectTimeout(2500);
     http.setTimeout(3000);
@@ -237,7 +286,7 @@ void setup() {
   if (WiFi.status() == WL_CONNECTED) {
     wasConnected = true;
     Serial.printf("[WiFi] Device IP: %s\n", WiFi.localIP().toString().c_str());
-    Serial.printf("[API] Base URL: %s\n", apiBaseUrl);
+    startMdns();
     updateTftText("Local WiFi", "Connected");
     delay(1000);
     updateTftText("RFInsiDe Active", "Scan RFID Card..");

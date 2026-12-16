@@ -1,6 +1,7 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClient.h>
+#include <ESPmDNS.h>
 #include <SPI.h>
 #include <MFRC522.h>
 
@@ -16,7 +17,9 @@ const char* ssid = "Our2.4G";
 const char* password="okay2314";
 
 
-const char* apiBaseUrl = "http://192.168.100.2:8000/api";
+const char* apiServerHost = "ryzee";
+const uint16_t apiServerPort = 8000;
+const char* apiDeviceHost = "rfinside-settings";
 
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);
@@ -24,6 +27,38 @@ MFRC522 mfrc522(SS_PIN, RST_PIN);
 // --- Wi-Fi Monitoring Global Variables ---
 unsigned long lastWifiCheck = 0;
 bool wasConnected = true;
+bool mdnsStarted = false;
+
+void startMdns();
+
+String buildApiUrl(const String& path) {
+  if (WiFi.status() != WL_CONNECTED) {
+    return "";
+  }
+
+  startMdns();
+  if (!mdnsStarted) return "";
+
+  const IPAddress serverIp = MDNS.queryHost(apiServerHost, 2000);
+  if (serverIp == IPAddress(0, 0, 0, 0)) {
+    Serial.printf("[mDNS] Could not resolve %s.local\n", apiServerHost);
+    return "";
+  }
+
+  Serial.printf("[mDNS] %s.local resolved to %s\n", apiServerHost, serverIp.toString().c_str());
+  return "http://" + serverIp.toString() + ":" + String(apiServerPort) + "/api" + path;
+}
+
+void startMdns() {
+  if (WiFi.status() == WL_CONNECTED && !mdnsStarted) {
+    mdnsStarted = MDNS.begin(apiDeviceHost);
+    if (mdnsStarted) {
+      Serial.printf("[mDNS] Scanner discovery ready as %s.local\n", apiDeviceHost);
+    } else {
+      Serial.println("[mDNS] Failed to start mDNS.");
+    }
+  }
+}
 
 // --- Function to Monitor and Reconnect Wi-Fi ---
 void checkWiFiConnection() {
@@ -34,6 +69,10 @@ void checkWiFiConnection() {
     if (wasConnected) {
       Serial.println("[WiFi] Connection lost! Reconnecting...");
       wasConnected = false;
+      if (mdnsStarted) {
+        MDNS.end();
+        mdnsStarted = false;
+      }
     }
     
     WiFi.disconnect();
@@ -46,6 +85,7 @@ void checkWiFiConnection() {
 
     if (WiFi.status() == WL_CONNECTED) {
       wasConnected = true;
+      startMdns();
       Serial.println("[WiFi] Reconnected successfully!");
     }
   }
@@ -61,7 +101,12 @@ void postScan(const String& jsonPayload) {
   WiFiClient client;
 
   HTTPClient http;
-  const String settingsUrl = String(apiBaseUrl) + "/rfid-scan";
+  const String settingsUrl = buildApiUrl("/rfid-scan");
+  if (settingsUrl.isEmpty()) {
+    Serial.println("[API] Could not discover the local RFInsiDe server.");
+    return;
+  }
+
   if (http.begin(client, settingsUrl)) {
     http.setConnectTimeout(2500);
     http.setTimeout(3000);
@@ -120,8 +165,7 @@ void setup() {
     Serial.println("[WiFi] Connected!");
     Serial.print("[IP Address]: ");
     Serial.println(WiFi.localIP());
-    Serial.print("[API Base URL]: ");
-    Serial.println(apiBaseUrl);
+    startMdns();
   } else {
     wasConnected = false;
     Serial.println("[WiFi] Connection slow/failed, will retry in background loop.");
