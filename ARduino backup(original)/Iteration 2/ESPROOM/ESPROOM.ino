@@ -1,6 +1,6 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
-#include <WiFiClientSecure.h>
+#include <WiFiClient.h>
 #include <SPI.h>
 #include <MFRC522.h>
 #include <Adafruit_GFX.h>
@@ -28,11 +28,7 @@ const char* password = "RZE-2004";
 // const char* ssid ="vivo Y02A";
 // const char* password="okay2314";
 
-const char* attendanceLcdUrl = "https://rfinside.vercel.app/api/attendance-scan?format=lcd";
-const char* lcdUrl = "https://rfinside.vercel.app/api/live-classrooms?room=";
-
-// const char* attendanceLcdUrl = "http://192.168.100.2:8000/api/attendance-scan?format=lcd";
-// const char* lcdUrl          = "http://192.168.100.2:8000/api/live-classrooms?room=";
+const char* apiBaseUrl = "http://192.168.100.2:8000/api";
 const char* room = "CC101";
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);
@@ -108,18 +104,24 @@ void checkWiFiConnection() {
 
 // --- Function to Handle Attendance Scans ---
 void postScan(const String& jsonPayload) {
-  if (WiFi.status() != WL_CONNECTED) return;
+  if (WiFi.status() != WL_CONNECTED) {
+    updateTftText("No local WiFi", "Scan not sent", ILI9341_RED);
+    return;
+  }
 
-  WiFiClientSecure client;
-  client.setInsecure(); // Bypass SSL certificate validation for Vercel
+  WiFiClient client;
 
   HTTPClient http;
-  if (http.begin(client, attendanceLcdUrl)) {
+  const String attendanceUrl = String(apiBaseUrl) + "/attendance-scan?format=lcd";
+  if (http.begin(client, attendanceUrl)) {
+    http.setConnectTimeout(2500);
+    http.setTimeout(3000);
+    Serial.printf("[API] POST %s\n", attendanceUrl.c_str());
     http.addHeader("User-Agent", "ESP32-RFID-Client");
     http.addHeader("Content-Type", "application/json");
 
     int responseCode = http.POST(jsonPayload);
-    if (responseCode > 0) {
+    if (responseCode >= HTTP_CODE_OK && responseCode < HTTP_CODE_MULTIPLE_CHOICES) {
       String responseBody = http.getString();
       responseBody.replace("\r", "");
       responseBody.trim();
@@ -134,8 +136,17 @@ void postScan(const String& jsonPayload) {
           attendanceDisplayUntil = millis() + 8000UL; // Hold message for 8 seconds
         }
       }
+    } else {
+      Serial.printf("[API] Attendance POST failed with HTTP status %d\n", responseCode);
+      if (responseCode < 0) {
+        Serial.println(http.errorToString(responseCode));
+      }
+      updateTftText("Local server", "not reachable", ILI9341_RED);
     }
     http.end();
+  } else {
+    Serial.println("[API] Could not initialize the attendance request.");
+    updateTftText("Local server", "not reachable", ILI9341_RED);
   }
 }
 
@@ -146,12 +157,14 @@ void pollLcdDisplay() {
   }
   lastLcdPoll = millis();
 
-  WiFiClientSecure client;
-  client.setInsecure();
+  WiFiClient client;
 
   HTTPClient http;
-  String lcdRequestUrl = String(lcdUrl) + room;
+  String lcdRequestUrl = String(apiBaseUrl) + "/live-classrooms?room=" + room;
   if (http.begin(client, lcdRequestUrl)) {
+    http.setConnectTimeout(2500);
+    http.setTimeout(3000);
+    Serial.printf("[API] GET %s\n", lcdRequestUrl.c_str());
     int responseCode = http.GET();
     if (responseCode > 0) {
       String payload = http.getString();
@@ -187,6 +200,8 @@ void pollLcdDisplay() {
       }
     }
     http.end();
+  } else {
+    Serial.println("[API] Could not initialize the classroom display request.");
   }
 }
 
@@ -210,15 +225,26 @@ void setup() {
 
   // Connect to Wi-Fi
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
   WiFi.begin(ssid, password);
 
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
+  const unsigned long wifiAttemptStarted = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - wifiAttemptStarted < 15000UL) {
+    delay(250);
   }
 
-  updateTftText("Status:", "WiFi Connected!");
-  delay(1500);
-  updateTftText("RFInsiDe Active", "Scan RFID Card..");
+  lastWifiCheck = millis();
+  if (WiFi.status() == WL_CONNECTED) {
+    wasConnected = true;
+    Serial.printf("[WiFi] Device IP: %s\n", WiFi.localIP().toString().c_str());
+    Serial.printf("[API] Base URL: %s\n", apiBaseUrl);
+    updateTftText("Local WiFi", "Connected");
+    delay(1000);
+    updateTftText("RFInsiDe Active", "Scan RFID Card..");
+  } else {
+    wasConnected = false;
+    updateTftText("WiFi unavailable", "Retrying...");
+  }
 }
 
 void loop() {

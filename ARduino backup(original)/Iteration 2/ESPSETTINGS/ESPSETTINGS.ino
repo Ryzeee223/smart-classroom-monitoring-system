@@ -1,6 +1,6 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
-#include <WiFiClientSecure.h>
+#include <WiFiClient.h>
 #include <SPI.h>
 #include <MFRC522.h>
 
@@ -12,11 +12,11 @@
 // --- Network & API Configuration ---
 // const char* ssid     = "Our2.4G";
 // const char* password = "RZE-2004";
-const char* ssid ="vivo Y02A";
+const char* ssid = "Our2.4G";
 const char* password="okay2314";
 
 
-const char* settingsUrl = "https://rfinside.vercel.app/api/rfid-scan";
+const char* apiBaseUrl = "http://192.168.100.2:8000/api";
 
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);
@@ -58,11 +58,15 @@ void postScan(const String& jsonPayload) {
     return;
   }
 
-  WiFiClientSecure client;
-  client.setInsecure(); // Bypass SSL certificate validation for Vercel
+  WiFiClient client;
 
   HTTPClient http;
+  const String settingsUrl = String(apiBaseUrl) + "/rfid-scan";
   if (http.begin(client, settingsUrl)) {
+    http.setConnectTimeout(2500);
+    http.setTimeout(3000);
+    Serial.print("[API] POST ");
+    Serial.println(settingsUrl);
     http.addHeader("User-Agent", "ESP32-RFID-Client");
     http.addHeader("Content-Type", "application/json");
 
@@ -77,8 +81,13 @@ void postScan(const String& jsonPayload) {
     } else {
       Serial.print("[HTTP Error]: ");
       Serial.println(responseCode);
+      if (responseCode < 0) {
+        Serial.println(http.errorToString(responseCode));
+      }
     }
     http.end();
+  } else {
+    Serial.println("[HTTP Error] Could not initialize the local API request.");
   }
 }
 
@@ -97,18 +106,24 @@ void setup() {
 
   // Connect to Wi-Fi
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
   WiFi.begin(ssid, password);
 
   unsigned long startAttemptTime = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - startAttemptTime + 10000 < millis()) {
-    delay(500);
+  while (WiFi.status() != WL_CONNECTED && millis() - startAttemptTime < 15000UL) {
+    delay(250);
   }
 
+  lastWifiCheck = millis();
   if (WiFi.status() == WL_CONNECTED) {
+    wasConnected = true;
     Serial.println("[WiFi] Connected!");
     Serial.print("[IP Address]: ");
     Serial.println(WiFi.localIP());
+    Serial.print("[API Base URL]: ");
+    Serial.println(apiBaseUrl);
   } else {
+    wasConnected = false;
     Serial.println("[WiFi] Connection slow/failed, will retry in background loop.");
   }
 

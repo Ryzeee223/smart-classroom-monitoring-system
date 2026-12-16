@@ -1,6 +1,6 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
-// #include <WiFiClientSecure.h> //only enable me for vercel
+#include <WiFiClient.h>
 #include <SPI.h>
 #include <MFRC522.h>
 #include <Adafruit_GFX.h>
@@ -22,24 +22,18 @@
 Adafruit_ILI9341 tft = Adafruit_ILI9341(TFT_CS, TFT_DC, TFT_MOSI, TFT_SCLK, TFT_RST, TFT_MISO);
 
 // --- Network & API Configuration ---
-// const char* ssid ="vivo Y02A";
-// const char* password="okay2314";
+// const char* ssid ="DICT VIGAN ROUTER";
+// const char* password="D1C+_V1G@N";
 
 const char* ssid     = "Our2.4G";
 const char* password = "RZE-2004";
 
-//online
-// const char* settingsUrl = "https://rfinside.vercel.app/api/rfid-scan";
-// const char* attendanceLcdUrl = "https://rfinside.vercel.app/api/attendance-scan?format=lcd";
-// const char* lcdUrl = "https://rfinside.vercel.app/api/live-classrooms?room=";
+// const char* ssid= "Ryze";
+// const char* password= "Rize212004";
 
-// local, refer to the ip address of the laptop for the .x.x
-const char* settingsUrl ="http://192.168.100.2:8000/api/rfid-scan";
-const char* attendanceLcdUrl = "http://192.168.100.2:8000/api/attendance-scan?format=lcd";
-const char* lcdUrl = "http://192.168.100.2:8000/api/live-classrooms?room=";
+const char* apiBaseUrl = "http://192.168.100.2:8000/api";
 
-
-const char* room = "CC103";
+const char* room = "CC101";
 
 // --- Scan Mode Configuration (Choose: SETTINGS_MODE, ATTENDANCE_MODE, or BOTH_MODE) ---
 enum ScanMode { SETTINGS_MODE, ATTENDANCE_MODE, BOTH_MODE };
@@ -118,15 +112,19 @@ void checkWiFiConnection() {
 }
 
 // --- Function to Handle HTTP POST Scans ---
-void postScan(const char* scanUrl, const String& jsonPayload, bool showAttendance = false) {
-  if (WiFi.status() != WL_CONNECTED) return;
+void postScan(const String& scanUrl, const String& jsonPayload, bool showAttendance = false) {
+  if (WiFi.status() != WL_CONNECTED) {
+    updateTftText("No local WiFi", "Scan not sent", ILI9341_RED);
+    return;
+  }
 
-  // WiFiClientSecure client; //only set me for vercel
-  WiFiClient client; //only set me for local server
-  // client.setInsecure(); // Bypass SSL certificate validation for Vercel
+  WiFiClient client;
 
   HTTPClient http;
   if (http.begin(client, scanUrl)) {
+    http.setConnectTimeout(2500);
+    http.setTimeout(3000);
+    Serial.printf("[API] POST %s\n", scanUrl.c_str());
     http.addHeader("User-Agent", "ESP32-RFID-Client");
     http.addHeader("Content-Type", "application/json");
 
@@ -157,6 +155,9 @@ void postScan(const char* scanUrl, const String& jsonPayload, bool showAttendanc
       }
     } else {
       Serial.printf("[Scan] Request failed with HTTP status %d\n", responseCode);
+      if (responseCode < 0) {
+        Serial.println(http.errorToString(responseCode));
+      }
       updateTftText("Server error", String(responseCode));
     }
     http.end();
@@ -170,13 +171,14 @@ void pollLcdDisplay() {
   }
   lastLcdPoll = millis();
 
-  // WiFiClientSecure client; //for vercel
   WiFiClient client;
-  // client.setInsecure(); //for vercel
 
   HTTPClient http;
-  String lcdRequestUrl = String(lcdUrl) + room;
+  String lcdRequestUrl = String(apiBaseUrl) + "/live-classrooms?room=" + room;
   if (http.begin(client, lcdRequestUrl)) {
+    http.setConnectTimeout(2500);
+    http.setTimeout(3000);
+    Serial.printf("[API] GET %s\n", lcdRequestUrl.c_str());
     int responseCode = http.GET();
     if (responseCode == HTTP_CODE_OK) {
       String payload = http.getString();
@@ -243,14 +245,27 @@ void setup() {
 
   // Connect to Wi-Fi
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
   WiFi.begin(ssid, password);
 
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
+  const unsigned long wifiAttemptStarted = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - wifiAttemptStarted < 15000UL) {
+    delay(250);
   }
 
-  updateTftText("Status:", "WiFi Connected!");
-  delay(1000);
+  lastWifiCheck = millis();
+  if (WiFi.status() == WL_CONNECTED) {
+    wasConnected = true;
+    Serial.printf("[WiFi] Device IP: %s\n", WiFi.localIP().toString().c_str());
+    Serial.printf("[API] Base URL: %s\n", apiBaseUrl);
+    updateTftText("Local WiFi", "Connected");
+    delay(1000);
+  } else {
+    wasConnected = false;
+    Serial.println("[WiFi] Could not join the configured local network.");
+    Serial.printf("[API] Expected server: %s\n", apiBaseUrl);
+    updateTftText("WiFi unavailable", "Retrying...");
+  }
 }
 
 void loop() {
@@ -283,10 +298,10 @@ void loop() {
 
   // Send requests based on your chosen scan mode
   if (scanMode == SETTINGS_MODE || scanMode == BOTH_MODE) {
-    postScan(settingsUrl, jsonPayload, false);
+    postScan(String(apiBaseUrl) + "/rfid-scan", jsonPayload, false);
   }
   if (scanMode == ATTENDANCE_MODE || scanMode == BOTH_MODE) {
-    postScan(attendanceLcdUrl, jsonPayload, true);
+    postScan(String(apiBaseUrl) + "/attendance-scan?format=lcd", jsonPayload, true);
   }
 
   mfrc522.PICC_HaltA();

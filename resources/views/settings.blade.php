@@ -203,83 +203,14 @@
                 @if ((int) (session('user_role') ?? 0) === 2)
                     @include('partials.school-year-settings')
 
-                    <!-- RFID Assign -->
-                    <br>
-                    <h4 class="settings-section-title mb-3">Assign RFID</h4>
-                    <form action="{{ route('settings.assign_rfid') }}" method="POST">
-                        @csrf
-
-                        <div class="mb-3">
-                            <label for="rfid_user_id" class="form-label">User</label>
-                            <select name="user_id" id="rfid_user_id" class="form-select" required>
-                                <option value="">Select a user</option>
-                                @foreach($users as $user)
-                                    @php
-                                        $rfidCode = strtoupper(trim((string) $user->RFID_code));
-                                        $hasAssignedRfid = $rfidCode !== '' && !in_array($rfidCode, ['0', 'N/A'], true);
-                                    @endphp
-                                    <option value="{{ $user->id }}" data-rfid-assigned="{{ $hasAssignedRfid ? '1' : '0' }}">{{ $user->first_name }} {{ $user->last_name }} ({{ $user->email }})</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-
-<div class="mb-3">
-    <label class="form-label">RFID Code <small class="text-muted">(Tap card)</small></label>
-    <input type="hidden" name="RFID_code" id="rfid_input">
-    <span id="rfid_label" class="form-control bg-light" style="font-family:monospace">Waiting for card...</span>
-</div>
-
-{{-- logic of the assigning ID --}}
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const rfidInput = document.getElementById('rfid_input');
-        const rfidLabel = document.getElementById('rfid_label');
-        const userSelect = document.getElementById('rfid_user_id');
-        const assignButton = document.getElementById('assign_rfid_button');
-        const updateButton = document.getElementById('update_rfid_button');
-
-        function updateRfidAction() {
-            const selectedOption = userSelect.selectedOptions[0];
-            const hasAssignedRfid = selectedOption?.dataset.rfidAssigned === '1';
-
-            assignButton.classList.toggle('d-none', !selectedOption?.value || hasAssignedRfid);
-            updateButton.classList.toggle('d-none', !selectedOption?.value || !hasAssignedRfid);
-            assignButton.disabled = true;
-            updateButton.disabled = true;
-            rfidInput.value = '';
-            rfidLabel.textContent = 'Waiting for card...';
-        }
-
-        userSelect.addEventListener('change', updateRfidAction);
-        updateRfidAction();
-
-        // POST /api/rfid-scan (sent by the ESP8266 when a card is tapped).
-        setInterval(async () => {
-            try {
-                const response = await fetch('/api/check-latest-assignment', { cache: 'no-store' });
-                if (!response.ok) throw new Error(`Scan check failed: ${response.status}`);
-                const data = await response.json();
-
-                if (data.uid && data.uid !== 'N/A' && data.uid !== rfidInput.value) {
-                    rfidInput.value = data.uid;
-                    rfidLabel.textContent = data.uid;
-                    assignButton.disabled = false;
-                    updateButton.disabled = false;
-                }
-            } catch (error) {
-                console.error("Error fetching RFID scan:", error);
-                rfidLabel.textContent = 'Unable to read scanner';
-            }
-        }, 2000);
-    });
-</script>
-
-                        <button type="submit" id="assign_rfid_button" class="btn btn-primary d-none mx-3" disabled>Assign RFID</button>
-                        <button type="submit" id="update_rfid_button" class="btn btn-warning d-none mx-3" disabled>Update RFID</button>
-                    </form>
-
                 @endif
+
+
+
+        
+
+    
+               
 
                 <br>
 

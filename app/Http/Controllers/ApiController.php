@@ -223,7 +223,7 @@ class ApiController extends Controller
         $today = $now->format('l');
         $activeTerm = Report::activeTerm();
 
-        // If a specific room is requested, the LCD shows only that room's current class information.
+        // If a specific room is requested, the LCD shows its current or next class information.
         if (request()->filled('room')) {
             $roomName = strtoupper(trim((string) request()->query('room')));
             $scannerRoom = room::whereRaw('UPPER(TRIM(room_name)) = ?', [$roomName])->first();
@@ -295,7 +295,29 @@ class ApiController extends Controller
                 $schedule = $attendance?->schedule;
             }
 
-            if ($schedule) {
+            $isUpcomingSchedule = false;
+            if (!$schedule) {
+                $schedule = Schedule::with(['User', 'course'])
+                    ->where('room_id', $scannerRoom->id)
+                    ->when(
+                        $activeTerm,
+                        fn ($query) => $query
+                            ->where('School_year', $activeTerm->school_year)
+                            ->where('Semester', $activeTerm->semester),
+                        fn ($query) => $query->whereRaw('1 = 0')
+                    )
+                    ->where(function ($query) use ($today) {
+                        $query->whereRaw('LOWER(day) LIKE ?', ['%' . strtolower($today) . '%'])
+                            ->orWhereRaw('LOWER(day) LIKE ?', ['%' . strtolower(substr($today, 0, 3)) . '%']);
+                    })
+                    ->whereTime('start_time', '>', $now->format('H:i:s'))
+                    ->orderBy('start_time')
+                    ->first();
+
+                $isUpcomingSchedule = $schedule !== null;
+            }
+
+            if ($schedule && !$isUpcomingSchedule) {
                 $attendance ??= Report::whereDate('attendance_date', $now->toDateString())
                     ->where('schedule_id', $schedule->id)
                     ->first();
@@ -309,10 +331,10 @@ class ApiController extends Controller
             if (!$schedule) {
                 $lcdLines = [
                     'Faculty: -',
-                    'Course: No class',
+                    'Subject: No class',
                     'Time: -',
                     'Attend: -',
-                    'Room: ' . ucfirst($scannerRoom->status),
+                    'Room: ' . $scannerRoom->room_name,
                 ];
             } else {
                 $faculty = trim(($schedule->User?->first_name ?? '') . ' ' . ($schedule->User?->last_name ?? ''));
@@ -320,10 +342,10 @@ class ApiController extends Controller
                 $endTime = Carbon::parse($schedule->end_time)->format('g:i A');
                 $lcdLines = [
                     'Faculty: ' . ($faculty ?: 'Unknown'),
-                    'Course: ' . ($schedule->course?->course_code ?? $schedule->course?->course_name ?? 'Class'),
+                    'Subject: ' . ($schedule->course?->course_code ?? $schedule->course?->course_name ?? 'Class'),
                     'Time: ' . $startTime . '-' . $endTime,
                     'Attend: ' . ucwords(str_replace('_', ' ', $attendance?->status ?? 'waiting')),
-                    'Room: ' . ucfirst($scannerRoom->status),
+                    'Room: ' . $scannerRoom->room_name,
                 ];
             }
 
@@ -342,13 +364,23 @@ class ApiController extends Controller
         // Cache the dashboard payload for a few seconds so repeated page refreshes do not hit the
         // database repeatedly and create a slow render time. The data is updated often enough for
         // this to still feel live without sacrificing responsiveness.
-        $cacheKey = 'lcd-room-live-status:' . $today;
+        $termCacheKey = $activeTerm
+            ? $activeTerm->school_year . ':' . $activeTerm->semester
+            : 'no-active-term';
+        $cacheKey = 'lcd-room-live-status:' . $today . ':' . $termCacheKey;
 
-        $payload = Cache::remember($cacheKey, 5, function () use ($today, $now) {
+        $payload = Cache::remember($cacheKey, 5, function () use ($today, $now, $activeTerm) {
             // For the general dashboard view, the system lists all rooms and their live class status.
             $rooms = \App\Models\room::with('building')->select(['id', 'room_name', 'room_type', 'bldg_id', 'status'])->get();
 
             $allSchedules = Schedule::with(['User:id,first_name,last_name', 'course:id,course_code,course_name', 'room:id,room_name'])
+                ->when(
+                    $activeTerm,
+                    fn ($query) => $query
+                        ->where('School_year', $activeTerm->school_year)
+                        ->where('Semester', $activeTerm->semester),
+                    fn ($query) => $query->whereRaw('1 = 0')
+                )
                 ->where(function ($query) use ($today) {
                     $query->whereRaw('LOWER(day) LIKE ?', ['%' . strtolower($today) . '%'])
                         ->orWhereRaw('LOWER(day) LIKE ?', ['%' . strtolower(substr($today, 0, 3)) . '%']);
@@ -359,6 +391,11 @@ class ApiController extends Controller
             $activeSchedules = $allSchedules->filter(function ($schedule) use ($now) {
                 return $this->isScheduleActive($schedule, $now);
             });
+
+            $upcomingSchedules = $allSchedules
+                ->filter(fn ($schedule) => $schedule->start_time > $now->format('H:i:s'))
+                ->sortBy('start_time')
+                ->unique('room_id');
 
             // Include current attendance times alongside the scheduled live-class details.
             $attendanceBySchedule = Report::whereDate('attendance_date', $now->toDateString())
@@ -383,6 +420,25 @@ class ApiController extends Controller
                     'attendance_status' => $attendance?->status ?? 'waiting',
                 ]];
             });
+
+            foreach ($upcomingSchedules as $schedule) {
+                if ($liveByRoom->has($schedule->room_id)) {
+                    continue;
+                }
+
+                $faculty = trim(($schedule->User?->first_name ?? '') . ' ' . ($schedule->User?->last_name ?? ''));
+                $liveByRoom->put($schedule->room_id, [
+                    'schedule_id' => $schedule->id,
+                    'faculty' => $faculty ?: 'Faculty',
+                    'course_code' => $schedule->course?->course_code ?? 'N/A',
+                    'course' => $schedule->course?->course_name ?? 'N/A',
+                    'start' => $schedule->start_time,
+                    'end' => $schedule->end_time,
+                    'time_in' => null,
+                    'time_out' => null,
+                    'attendance_status' => 'waiting',
+                ]);
+            }
 
             return [
                 'rooms' => $rooms->map(function ($room) use ($liveByRoom) {

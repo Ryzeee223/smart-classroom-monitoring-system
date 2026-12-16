@@ -463,6 +463,7 @@ body[data-theme="dark"] .dashboard-container .alert-light {
                             const live = r.live;
                             const liveDetails = live
                                 ? `<p class="mb-0 text-muted fs-6"><small class="fw-bold text-uppercase">Faculty:</small> ${live.faculty}</p>
+                                   <p class="mb-0 text-muted fs-6"><small class="fw-bold text-uppercase">Status:</small> ${String(live.attendance_status || 'waiting').replace(/_/g, ' ')}</p>
                                    <p class="mb-0 text-muted fs-6"><small class="fw-bold text-uppercase">Attendance:</small> ${formatLiveTime(live.time_in)} - ${formatLiveTime(live.time_out)}</p>
                                    <p class="mb-0 text-muted fs-6"><small class="fw-bold text-uppercase">Class:</small> ${live.course_code} | ${live.start} - ${live.end}</p>`
                                 : '<p class="mb-0 text-muted fs-6"><small class="fw-bold text-uppercase">Faculty:</small> None</p>';

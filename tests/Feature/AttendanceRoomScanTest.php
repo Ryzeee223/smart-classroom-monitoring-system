@@ -217,6 +217,23 @@ class AttendanceRoomScanTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $upcomingSchedule = $schedule->replicate();
+        $upcomingSchedule->room_id = DB::table('room')->where('room_name', 'CC101')->value('id');
+        $upcomingSchedule->section = 'B';
+        $upcomingSchedule->start_time = '11:00:00';
+        $upcomingSchedule->end_time = '12:00:00';
+        $upcomingSchedule->save();
+
+        $this->get('/api/live-classrooms?room=CC101')
+            ->assertOk()
+            ->assertContent('Faculty: Room Faculty|Course: CS101|Time: 11:00 AM-12:00 PM|Attend: Waiting|Room: CC101');
+        $this->getJson('/api/live-classrooms')
+            ->assertOk()
+            ->assertJsonFragment([
+                'attendance_status' => 'waiting',
+                'course_code' => 'CS101',
+            ]);
+
         $response = $this->postJson('/api/attendance-scan', [
             'uid' => 'AB12CD34',
             'room' => 'CC101',
@@ -545,12 +562,12 @@ class AttendanceRoomScanTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-10-03 15:00:00', 'Asia/Manila'));
         $this->get('/api/live-classrooms?room=CC103')
             ->assertOk()
-            ->assertContent('Faculty: -|Course: No class|Time: -|Attend: -|Room: Vacant');
+            ->assertContent('Faculty: -|Course: No class|Time: -|Attend: -|Room: CC103');
 
         Carbon::setTestNow(Carbon::parse('2026-10-03 15:05:00', 'Asia/Manila'));
         $this->get('/api/live-classrooms?room=CC103')
             ->assertOk()
-            ->assertContent('Faculty: -|Course: No class|Time: -|Attend: -|Room: Vacant');
+            ->assertContent('Faculty: -|Course: No class|Time: -|Attend: -|Room: CC103');
 
         Report::syncForSchedule(
             $noShowSchedule,

@@ -2,9 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\users;
-use App\Models\college;
-
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -16,10 +13,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        $this->call([
-            InitAcc::class,
-        ]);
+        $this->call(InitAcc::class);
     }
 }

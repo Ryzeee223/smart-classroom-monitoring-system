@@ -110,8 +110,8 @@ body {
 
                     <label class="form-label form-label-sm">College</label>
 
-                    <select name="college_id" id="collegeSelect" class="form-select form-select-sm" <?php echo e(in_array($sessionRole, [2, 3], true) ? 'disabled' : ''); ?>>
-                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(in_array($sessionRole, [2, 3], true)): ?>
+                    <select name="college_id" id="collegeSelect" class="form-select form-select-sm" <?php echo e($sessionRole === 2 ? 'disabled' : ''); ?>>
+                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($sessionRole === 2): ?>
                             <option value="<?php echo e($currentCollegeId); ?>" selected>
                                 <?php echo e($currentCollegeName ?: 'Assigned college'); ?>
 
@@ -137,21 +137,22 @@ body {
 
                     
                     
-                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(in_array($sessionRole, [2, 3], true)): ?>
+                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($sessionRole === 2): ?>
                         <input type="hidden" name="college_id" value="<?php echo e($currentCollegeId); ?>">
                     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
                 </div>
                 
                      <div class="mt-3">
-                    <label class="form-label form-label-sm" for="newUserRfidLabel">Assign RFID</label>
-                    <input type="hidden" name="RFID_code" id="newUserRfidInput" value="<?php echo e(old('RFID_code')); ?>">
+                    <?php $newUserRfid = old('_edit_user_id') ? '' : old('RFID_code'); ?>
+                    <div class="form-label form-label-sm">Assign RFID</div>
+                    <input type="hidden" name="RFID_code" id="newUserRfidInput" data-rfid-input value="<?php echo e($newUserRfid); ?>">
                     <div class="input-group">
-                        <span class="form-control form-control-sm bg-light font-monospace" id="newUserRfidLabel" aria-live="polite">
-                            <?php echo e(old('RFID_code') ?: 'Tap a card on the RFID reader to assign it'); ?>
+                        <span class="form-control form-control-sm bg-light font-monospace" id="newUserRfidLabel" data-rfid-label aria-live="polite">
+                            <?php echo e($newUserRfid ?: 'Tap a card on the RFID reader to assign it'); ?>
 
                         </span>
-                        <button class="btn btn-outline-secondary btn-sm" type="button" id="clearNewUserRfid">Clear</button>
+                        <button class="btn btn-outline-secondary btn-sm" type="button" id="clearNewUserRfid" data-rfid-clear>Clear</button>
                     </div>
                 </div>
                 
@@ -176,11 +177,11 @@ body {
 
 <div class="col-md-6 justify-content-center">
 <label for="eduAttain" class="form-label">Educational Attainment</label>
-<input type="text" class="form-control form-control-sm" placeholder="Enter Educational Attainment">
+<input id="eduAttain" type="text" class="form-control form-control-sm" name="educational_attainment" value="<?php echo e(old('educational_attainment')); ?>" placeholder="Enter Educational Attainment">
 </div>
 <div class="col-md-6 mt-2">
     <label for="acadRank" class="form-label">Academic Rank</label>
-<input type="text" class="form-control form-control-sm" placeholder="Enter Academic Rank (e.g. Instructor I)">
+<input id="acadRank" type="text" class="form-control form-control-sm" name="Academic_rank" value="<?php echo e(old('Academic_rank')); ?>" placeholder="Enter Academic Rank (e.g. Instructor I)">
 </div>
 
 </div>
@@ -200,18 +201,10 @@ body {
                             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($myRole === 1): ?>
                                 
                                 <option selected value="2">Dean</option>
-                                
-                                
-                                
                             <?php elseif($myRole === 2): ?>
                                 
-                                <option value="3">Assistant Dean</option>
-                                <option value="4">Faculty</option>
-                                <option value="5">Program Head</option>
-                            <?php elseif($myRole === 3): ?>
-                                
-                                <option value="4">Faculty</option>
-                                <option value="5">Program Head</option>
+                                <option value="3">Faculty</option>
+                                <option value="4">Program Head</option>
                             <?php else: ?>
                                 
                             <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
@@ -275,34 +268,68 @@ body {
                     })();
 
                     document.addEventListener('DOMContentLoaded', function () {
-                        const rfidInput = document.getElementById('newUserRfidInput');
-                        const rfidLabel = document.getElementById('newUserRfidLabel');
-                        const clearButton = document.getElementById('clearNewUserRfid');
-                        if (!rfidInput || !rfidLabel || !clearButton) return;
+                        const createRfidInput = document.getElementById('newUserRfidInput');
+                        const createRfidLabel = document.getElementById('newUserRfidLabel');
+                        const emptyRfidMessage = 'No RFID assigned. Tap a card to assign or replace.';
 
-                        clearButton.addEventListener('click', function () {
-                            rfidInput.value = '';
-                            rfidLabel.textContent = 'Tap a card on the RFID reader to assign it';
+                        document.querySelectorAll('[data-rfid-clear]').forEach(function (clearButton) {
+                            clearButton.addEventListener('click', function () {
+                                const form = clearButton.closest('form');
+                                const input = form?.querySelector('[data-rfid-input]');
+                                const label = form?.querySelector('[data-rfid-label]');
+                                if (!input || !label) return;
+
+                                input.value = '';
+                                label.textContent = emptyRfidMessage;
+                            });
                         });
 
+                        function getActiveRfidTarget() {
+                            const activeModal = document.querySelector('.modal.show');
+                            if (activeModal) {
+                                if (!activeModal.id.startsWith('editUserModal')) return null;
+
+                                const input = activeModal.querySelector('[data-rfid-input]');
+                                const label = activeModal.querySelector('[data-rfid-label]');
+                                return input && label ? { input: input, label: label } : null;
+                            }
+
+                            return createRfidInput && createRfidLabel
+                                ? { input: createRfidInput, label: createRfidLabel }
+                                : null;
+                        }
+
+                        let scanRequestPending = false;
                         async function readScannedRfid() {
+                            if (scanRequestPending || !getActiveRfidTarget()) return;
+                            scanRequestPending = true;
+
                             try {
                                 const response = await fetch('/api/check-latest-assignment', { cache: 'no-store' });
                                 if (!response.ok) throw new Error(`RFID scan check failed: ${response.status}`);
                                 const data = await response.json();
+                                const target = getActiveRfidTarget();
+                                const uid = typeof data.uid === 'string' ? data.uid.trim().toUpperCase() : '';
 
-                                if (data.uid && data.uid !== 'N/A') {
-                                    rfidInput.value = data.uid;
-                                    rfidLabel.textContent = data.uid;
+                                if (target && uid && !['0', 'N/A'].includes(uid)) {
+                                    target.input.value = uid;
+                                    target.label.textContent = uid;
                                 }
                             } catch (error) {
                                 console.error('Unable to read the RFID scanner:', error);
-                                if (!rfidInput.value) rfidLabel.textContent = 'Unable to read scanner';
+                                const target = getActiveRfidTarget();
+                                if (target && !target.input.value) target.label.textContent = 'Unable to read scanner';
+                            } finally {
+                                scanRequestPending = false;
                             }
                         }
 
                         readScannedRfid();
                         window.setInterval(readScannedRfid, 2000);
+
+                        document.querySelectorAll('.modal[id^="editUserModal"]').forEach(function (modal) {
+                            modal.addEventListener('shown.bs.modal', readScannedRfid);
+                        });
                     });
                 </script>
          </form>
@@ -338,10 +365,13 @@ body {
                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__empty_1 = true; $__currentLoopData = $all_users; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $user): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                             <?php
                                 $uRole = (int) ($user->role ?? 0);
+                                $isDeanSelf = $sessionRole === 2
+                                    && $uRole === 2
+                                    && (int) $user->id === (int) (session('user_id') ?? 0);
                                 $canView = (
                                     $sessionRole === 1
                                         ? $uRole === 2
-                                        : ($sessionRole === 2 ? in_array($uRole, [3,4,5], true) : in_array($uRole, [3,4,5], true))
+                                        : ($sessionRole === 2 && (in_array($uRole, [3,4], true) || $isDeanSelf))
                                 );
                             ?>
 
@@ -353,9 +383,8 @@ body {
                                     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php switch($user->role):
                                         case (1): ?> Admin <?php break; ?>
                                         <?php case (2): ?> Dean <?php break; ?>
-                                        <?php case (3): ?> Assistant Dean <?php break; ?>
-                                        <?php case (4): ?> Faculty <?php break; ?>
-                                        <?php case (5): ?> Program Head <?php break; ?>
+                                        <?php case (3): ?> Faculty <?php break; ?>
+                                        <?php case (4): ?> Program Head <?php break; ?>
                                         <?php default: ?> Unknown
                                     <?php endswitch; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                 </td>
@@ -380,17 +409,26 @@ body {
                                     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                 </td>
                                 <td class="text-center">
+
+                                    
                                     <div class="d-flex align-items-center gap-2">
                                         <button type="button" class="btn btn-sm btn-outline-primary btn-edit" title="Edit" aria-label="Edit"
                                                 data-bs-toggle="modal" data-bs-target="#editUserModal<?php echo e($user->id); ?>">
                                             ✏️
                                         </button>
+                                        <button type="button" class="btn btn-sm btn-outline-success"
+                                                title="Update IFL information" aria-label="Update IFL information for <?php echo e($user->first_name); ?> <?php echo e($user->last_name); ?>"
+                                                data-bs-toggle="modal" data-bs-target="#editIflModal<?php echo e($user->id); ?>">
+                                            IFL
+                                        </button>
 
-                                        <form method="POST" action="<?php echo e(route('users.archive', $user->id)); ?>" onsubmit="return confirm('Archive this user?')" class="m-0">
-                                            <?php echo csrf_field(); ?>
-                                            <?php echo method_field('DELETE'); ?>
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Archive" aria-label="Archive">🗑</button>
-                                        </form>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if (! ($isDeanSelf)): ?>
+                                            <form method="POST" action="<?php echo e(route('users.archive', $user->id)); ?>" onsubmit="return confirm('Archive this user?')" class="m-0">
+                                                <?php echo csrf_field(); ?>
+                                                <?php echo method_field('DELETE'); ?>
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Archive" aria-label="Archive">🗑</button>
+                                            </form>
+                                        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                     </div>
                                 </td>
                             </tr>
@@ -405,17 +443,32 @@ body {
             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $all_users; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $user): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                 <?php
                     $uRole = (int) ($user->role ?? 0);
+                    $isDeanSelf = $sessionRole === 2
+                        && $uRole === 2
+                        && (int) $user->id === (int) (session('user_id') ?? 0);
                     $canView = $sessionRole === 1
                         ? $uRole === 2
-                        : in_array($uRole, [3, 4, 5], true);
+                        : ($sessionRole === 2 && (in_array($uRole, [3, 4], true) || $isDeanSelf));
                 ?>
                 <?php if(!$canView) continue; ?>
 
+                <?php
+                    $rfidValue = (int) old('_edit_user_id') === (int) $user->id
+                        ? old('RFID_code', $user->RFID_code)
+                        : $user->RFID_code;
+                    $editRfidCode = strtoupper(trim((string) $rfidValue));
+                    if (in_array($editRfidCode, ['0', 'N/A'], true)) {
+                        $editRfidCode = '';
+                    }
+                ?>
+
+                
                 <div class="modal fade" id="editUserModal<?php echo e($user->id); ?>" tabindex="-1" aria-labelledby="editUserModalLabel<?php echo e($user->id); ?>" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                         <form method="POST" action="<?php echo e(route('users.update', $user->id)); ?>" class="modal-content">
                             <?php echo csrf_field(); ?>
                             <?php echo method_field('PUT'); ?>
+                            <input type="hidden" name="_edit_user_id" value="<?php echo e($user->id); ?>">
                             <div class="modal-header">
                                 <h5 class="modal-title" id="editUserModalLabel<?php echo e($user->id); ?>">Edit User</h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -440,13 +493,19 @@ body {
                                     </div>
                                     <div class="col-md-6">
                                         <label for="role_<?php echo e($user->id); ?>" class="form-label">Role</label>
-                                        <select id="role_<?php echo e($user->id); ?>" name="role" class="form-select" required>
-                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = [2 => 'Dean', 3 => 'Assistant Dean', 4 => 'Faculty', 5 => 'Program Head']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $roleId => $roleName): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
-                                                <option value="<?php echo e($roleId); ?>" <?php echo e((int) $user->role === $roleId ? 'selected' : ''); ?>><?php echo e($roleName); ?></option>
-                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
-                                        </select>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($isDeanSelf): ?>
+                                            <input type="hidden" name="role" value="2">
+                                            <input id="role_<?php echo e($user->id); ?>" type="text" class="form-control" value="Dean" readonly>
+                                        <?php else: ?>
+                                            <select id="role_<?php echo e($user->id); ?>" name="role" class="form-select" required>
+                                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = [2 => 'Dean', 3 => 'Faculty', 4 => 'Program Head']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $roleId => $roleName): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                    <option value="<?php echo e($roleId); ?>" <?php echo e((int) $user->role === $roleId ? 'selected' : ''); ?>><?php echo e($roleName); ?></option>
+                                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                            </select>
+                                        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                     </div>
-                                    <div class="col-md-6">
+
+                                    <div class="col-md-12">
                                         <label for="acc_status_<?php echo e($user->id); ?>" class="form-label">Status</label>
                                         <select id="acc_status_<?php echo e($user->id); ?>" name="acc_status" class="form-select">
                                             <?php
@@ -464,22 +523,268 @@ body {
                                         </select>
                                     </div>
                                     <div class="col-12">
-                                        <label for="Academic_rank_<?php echo e($user->id); ?>" class="form-label">Academic Rank</label>
-                                        <input id="Academic_rank_<?php echo e($user->id); ?>" type="text" class="form-control" name="Academic_rank" value="<?php echo e($user->Academic_rank); ?>">
-                                    </div>
-                                    <div class="col-md-8">
-                                        <label for="Advisory_class_<?php echo e($user->id); ?>" class="form-label">Advisory Class</label>
-                                        <input id="Advisory_class_<?php echo e($user->id); ?>" type="text" class="form-control" name="Advisory_class" value="<?php echo e($user->Advisory_class); ?>">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label for="class_count_<?php echo e($user->id); ?>" class="form-label">Advisory Count</label>
-                                        <input id="class_count_<?php echo e($user->id); ?>" type="number" class="form-control" name="class_count" value="<?php echo e($user->class_count); ?>">
+                                        <div class="form-label">RFID card</div>
+                                        <input type="hidden" name="RFID_code" id="editRfidInput<?php echo e($user->id); ?>" data-rfid-input value="<?php echo e($editRfidCode); ?>">
+                                        <div class="input-group">
+                                            <span id="editRfidLabel<?php echo e($user->id); ?>" class="form-control bg-light font-monospace" data-rfid-label aria-live="polite"><?php echo e($editRfidCode ?: 'No RFID assigned. Tap a card to assign or replace.'); ?></span>
+                                            <button type="button" class="btn btn-outline-secondary" data-rfid-clear>Clear</button>
+                                        </div>
+                                        <div class="form-text">Tap a card on the connected RFID reader to assign or replace this UID.</div>
+                                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($errors->has('RFID_code') && (int) old('_edit_user_id') === (int) $user->id): ?>
+                                            <div class="invalid-feedback d-block"><?php echo e($errors->first('RFID_code')); ?></div>
+                                        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                     </div>
                                 </div>
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                                 <button type="submit" class="btn btn-primary">Save Changes</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                
+                <div class="modal fade" id="editIflModal<?php echo e($user->id); ?>" tabindex="-1" aria-labelledby="editIflModalLabel<?php echo e($user->id); ?>" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+                        <form method="POST" action="<?php echo e(route('users.ifl.update', $user->id)); ?>" class="modal-content">
+                            <?php echo csrf_field(); ?>
+                            <?php echo method_field('PUT'); ?>
+                            <input type="hidden" name="_ifl_user_id" value="<?php echo e($user->id); ?>">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="editIflModalLabel<?php echo e($user->id); ?>">Update IFL Information — <?php echo e($user->first_name); ?> <?php echo e($user->last_name); ?></h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="text-muted small">These details are shown in the faculty member’s Individual Faculty Load.</p>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="ifl_academic_rank_<?php echo e($user->id); ?>" class="form-label">Academic Rank</label>
+                                        <input id="ifl_academic_rank_<?php echo e($user->id); ?>" type="text" class="form-control" name="Academic_rank" value="<?php echo e(old('Academic_rank', $user->Academic_rank)); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_educational_attainment_<?php echo e($user->id); ?>" class="form-label">Educational Attainment</label>
+                                        <input id="ifl_educational_attainment_<?php echo e($user->id); ?>" type="text" class="form-control" name="educational_attainment" value="<?php echo e(old('educational_attainment', $user->educational_attainment)); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_scholarship_<?php echo e($user->id); ?>" class="form-label">Scholarship</label>
+                                        <input id="ifl_scholarship_<?php echo e($user->id); ?>" type="text" class="form-control" name="scholarship" value="<?php echo e(old('scholarship', $user->scholarship)); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_tutorial_class_<?php echo e($user->id); ?>" class="form-label">Tutorial Class</label>
+                                        <input id="ifl_tutorial_class_<?php echo e($user->id); ?>" type="text" class="form-control" name="tutorial_class" value="<?php echo e(old('tutorial_class', $user->tutorial_class)); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_designation_<?php echo e($user->id); ?>" class="form-label">Designation</label>
+                                        <input id="ifl_designation_<?php echo e($user->id); ?>" type="text" class="form-control" name="designation" value="<?php echo e(old('designation', $user->designation)); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_employment_status_<?php echo e($user->id); ?>" class="form-label">Employment Status</label>
+                                        <input id="ifl_employment_status_<?php echo e($user->id); ?>" type="text" class="form-control" name="employment_status" value="<?php echo e(old('employment_status', $user->employment_status)); ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="ifl_advisory_student_organization_<?php echo e($user->id); ?>" class="form-label">Advisory Student Organization</label>
+                                        <input id="ifl_advisory_student_organization_<?php echo e($user->id); ?>" type="text" class="form-control" name="advisory_student_organization" value="<?php echo e(old('advisory_student_organization', $user->advisory_student_organization)); ?>">
+                                    </div>
+                                </div>
+
+                                
+                                <hr class="my-4">
+                                <h6 class="mb-1">Research Engagement</h6>
+                                <p class="text-muted small">Add up to three research entries for the IFL.</p>
+                                <?php
+                                    $researchEngagementsBySlot = $user->researchEngagements->keyBy('slot');
+                                    $extensionEngagementsBySlot = $user->extensionEngagements->keyBy('slot');
+                                    $isOldIflForUser = (int) old('_ifl_user_id', 0) === (int) $user->id;
+                                    $researchStatuses = [
+                                        'on-going' => 'On-going',
+                                        'finished' => 'Finished',
+                                        'presented' => 'Presented',
+                                        'published' => 'Published',
+                                        'disseminated' => 'Disseminated',
+                                    ];
+                                ?>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Research Title</th>
+                                                <th scope="col">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php for($researchSlot = 1; $researchSlot <= 3; $researchSlot++): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                <?php
+                                                    $researchEngagement = $researchEngagementsBySlot->get($researchSlot);
+                                                    $capacityValue = $isOldIflForUser
+                                                        ? old("research_engagements.$researchSlot.capacity", $researchEngagement?->capacity)
+                                                        : $researchEngagement?->capacity;
+                                                    $titleValue = $isOldIflForUser
+                                                        ? old("research_engagements.$researchSlot.research_title", $researchEngagement?->research_title)
+                                                        : $researchEngagement?->research_title;
+                                                    $statusValue = $isOldIflForUser
+                                                        ? old("research_engagements.$researchSlot.status", $researchEngagement?->status)
+                                                        : $researchEngagement?->status;
+                                                ?>
+                                                <tr>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="research_engagements[<?php echo e($researchSlot); ?>][capacity]"
+                                                            value="<?php echo e($capacityValue); ?>"
+                                                            maxlength="150"
+                                                            aria-label="Research capacity <?php echo e($researchSlot); ?>"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="research_engagements[<?php echo e($researchSlot); ?>][research_title]"
+                                                            value="<?php echo e($titleValue); ?>"
+                                                            maxlength="255"
+                                                            aria-label="Research title <?php echo e($researchSlot); ?>"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <select
+                                                            class="form-select form-select-sm"
+                                                            name="research_engagements[<?php echo e($researchSlot); ?>][status]"
+                                                            aria-label="Research status <?php echo e($researchSlot); ?>"
+                                                        >
+                                                            <option value="">Select status</option>
+                                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $researchStatuses; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $researchStatusValue => $researchStatusLabel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                                <option value="<?php echo e($researchStatusValue); ?>" <?php if($statusValue === $researchStatusValue): echo 'selected'; endif; ?>>
+                                                                    <?php echo e($researchStatusLabel); ?>
+
+                                                                </option>
+                                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endfor; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                
+                                <hr class="my-4">
+                                <h6 class="mb-1">Extension Engagement</h6>
+                                <p class="text-muted small">Add up to three extension entries for the IFL.</p>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Capacity</th>
+                                                <th scope="col">Extension Activity</th>
+                                                <th scope="col">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php for($extensionSlot = 1; $extensionSlot <= 3; $extensionSlot++): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                <?php
+                                                    $extensionEngagement = $extensionEngagementsBySlot->get($extensionSlot);
+                                                    $capacityValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.capacity", $extensionEngagement?->capacity)
+                                                        : $extensionEngagement?->capacity;
+                                                    $activityValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.activity", $extensionEngagement?->activity)
+                                                        : $extensionEngagement?->activity;
+                                                    $statusValue = $isOldIflForUser
+                                                        ? old("extension_engagements.$extensionSlot.status", $extensionEngagement?->status)
+                                                        : $extensionEngagement?->status;
+                                                ?>
+                                                <tr>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="extension_engagements[<?php echo e($extensionSlot); ?>][capacity]"
+                                                            value="<?php echo e($capacityValue); ?>"
+                                                            maxlength="150"
+                                                            aria-label="Extension capacity <?php echo e($extensionSlot); ?>"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <input
+                                                            type="text"
+                                                            class="form-control form-control-sm"
+                                                            name="extension_engagements[<?php echo e($extensionSlot); ?>][activity]"
+                                                            value="<?php echo e($activityValue); ?>"
+                                                            maxlength="255"
+                                                            aria-label="Extension activity <?php echo e($extensionSlot); ?>"
+                                                        >
+                                                    </td>
+                                                    <td>
+                                                        <select
+                                                            class="form-select form-select-sm"
+                                                            name="extension_engagements[<?php echo e($extensionSlot); ?>][status]"
+                                                            aria-label="Extension status <?php echo e($extensionSlot); ?>"
+                                                        >
+                                                            <option value="">Select status</option>
+                                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $researchStatuses; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $researchStatusValue => $researchStatusLabel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                                <option value="<?php echo e($researchStatusValue); ?>" <?php if($statusValue === $researchStatusValue): echo 'selected'; endif; ?>>
+                                                                    <?php echo e($researchStatusLabel); ?>
+
+                                                                </option>
+                                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endfor; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <?php
+                                    $storedAdvisoryClassCodes = [
+                                        1 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class)),
+                                        2 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_2)),
+                                        3 => strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $user->Advisory_class_3)),
+                                    ];
+                                    $advisoryClassesForUser = ($advisoryClasses ?? collect())->filter(
+                                        fn ($advisoryClass) => (int) ($advisoryClass->program?->college_id ?? 0) === (int) $user->college_id
+                                    );
+                                ?>
+                                <h6 class="mt-4 mb-3">Advisory Classes</h6>
+                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = [
+                                    1 => ['input' => 'advisory_class_id_1', 'label' => 'Advisory Class 1'],
+                                    2 => ['input' => 'advisory_class_id_2', 'label' => 'Advisory Class 2'],
+                                    3 => ['input' => 'advisory_class_id_3', 'label' => 'Advisory Class 3'],
+                                ]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $slot => $advisoryField): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                    <?php
+                                        $inputId = $advisoryField['input'] . '_ifl_' . $user->id;
+                                        $hasOldSelection = session()->hasOldInput($advisoryField['input']);
+                                        $oldSelection = old($advisoryField['input']);
+                                    ?>
+                                    <div class="mb-3">
+                                        <label for="<?php echo e($inputId); ?>" class="form-label"><?php echo e($advisoryField['label']); ?></label>
+                                        <select id="<?php echo e($inputId); ?>" name="<?php echo e($advisoryField['input']); ?>" class="form-select">
+                                            <option value="" <?php if($hasOldSelection ? $oldSelection === null : $storedAdvisoryClassCodes[$slot] === ''): echo 'selected'; endif; ?>>No advisory class</option>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $advisoryClassesForUser; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $advisoryClass): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                                <?php
+                                                    $advisoryClassCode = strtoupper(
+                                                        $advisoryClass->program->program_abbr
+                                                        . $advisoryClass->year_level
+                                                        . $advisoryClass->section
+                                                    );
+                                                    $isSelected = $hasOldSelection
+                                                        ? (string) $oldSelection === (string) $advisoryClass->id
+                                                        : $storedAdvisoryClassCodes[$slot] === $advisoryClassCode;
+                                                ?>
+                                                <option value="<?php echo e($advisoryClass->id); ?>" <?php if($isSelected): echo 'selected'; endif; ?>>
+                                                    <?php echo e($advisoryClassCode); ?> - <?php echo e($advisoryClass->class_count); ?> students
+                                                </option>
+                                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                        </select>
+                                    </div>
+                                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="submit" class="btn btn-success">Save IFL Details</button>
                             </div>
                         </form>
                     </div>

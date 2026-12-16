@@ -28,21 +28,11 @@
                 <div class="app-sidebar__user"><?php echo e(session('user_name') ?? ''); ?></div>
             <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
         </div>
-        
-        
-        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($role === 2 || $role === 3 || $role === 4 || $role === 5): ?>
-             <button type="button"
-            class="notifications-trigger app-sidebar__notifications btn btn-light btn-sm rounded-circle"
-                aria-label="Open notifications"
-            aria-haspopup="dialog"
-            aria-controls="notificationsModal"
-            aria-expanded="false"
-                title="Notifications"
-                data-notifications-url="<?php echo e(route('notifications.modal')); ?>">
-            <span aria-hidden="true" class="notification-icon" style="filter: grayscale(1) brightness(0);">🔔</span>
+
+        <button type="button" class="app-sidebar__toggle" aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded="true">
+            <span class="sidebar-icon" aria-hidden="true">‹</span>
         </button>
-        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
-       
+
     </div>
 
     <div class="app-sidebar__body card-body content-scroll">
@@ -51,96 +41,78 @@
 
             
            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($role === 1 ): ?>
-                <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('dashboard')); ?>">📊Dashboard</a></li>
-                <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('users.index') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('users.index')); ?>">👥Users</a></li>
-                <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('college') ? 'active fw-bold' : ''); ?>" href= "<?php echo e(route('college')); ?>">🏫Colleges</a></li>
-                <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('settings') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('settings')); ?>">⚙️Settings</a></li>
+                <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('dashboard') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('dashboard')); ?>" aria-label="Dashboard" title="Dashboard"><span class="sidebar-icon" aria-hidden="true">📊</span><span class="sidebar-label">Dashboard</span></a></li>
+                <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('users.index') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('users.index')); ?>" aria-label="Users" title="Users"><span class="sidebar-icon" aria-hidden="true">👥</span><span class="sidebar-label">Users</span></a></li>
+                <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('college') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('college')); ?>" aria-label="Colleges" title="Colleges"><span class="sidebar-icon" aria-hidden="true">🏫</span><span class="sidebar-label">Colleges</span></a></li>
+                <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('settings') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('settings')); ?>" aria-label="Settings" title="Settings"><span class="sidebar-icon" aria-hidden="true">⚙️</span><span class="sidebar-label">Settings</span></a></li>
                 
             <?php elseif($role === 2): ?>
             
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('dashboard')); ?>"> 📊Dashboard</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('dashboard') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('dashboard')); ?>" aria-label="Dashboard" title="Dashboard"><span class="sidebar-icon" aria-hidden="true">📊</span><span class="sidebar-label">Dashboard</span></a></li>
             
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('users.index') ? 'active fw-bold' : ''); ?>" href=<?php echo e(route('users.index')); ?>>👥Users</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('users.index') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('users.index')); ?>" aria-label="Users" title="Users"><span class="sidebar-icon" aria-hidden="true">👥</span><span class="sidebar-label">Users</span></a></li>
             
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('rooms.index') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('rooms.index')); ?>">🏙Rooms and Buildings</a></li>
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('myschedule') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('myschedule')); ?>">📆My Schedule and Attendance</a></li>
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('schedules') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('schedules')); ?>">✏️Create Schedules</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('rooms.index') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('rooms.index')); ?>" aria-label="Rooms and Buildings" title="Rooms and Buildings"><span class="sidebar-icon" aria-hidden="true">🏙️</span><span class="sidebar-label">Rooms and Buildings</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('myschedule') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('myschedule')); ?>" aria-label="My Schedule and Attendance" title="My Schedule and Attendance"><span class="sidebar-icon" aria-hidden="true">📆</span><span class="sidebar-label">My Schedule and Attendance</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('schedules') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('schedules')); ?>" aria-label="Create Schedules" title="Create Schedules"><span class="sidebar-icon" aria-hidden="true">✏️</span><span class="sidebar-label">Create Schedules</span></a></li>
             
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('course') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route ('course')); ?>">📚Subject</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('course') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('course')); ?>" aria-label="Subject" title="Subject"><span class="sidebar-icon" aria-hidden="true">📚</span><span class="sidebar-label">Subject</span></a></li>
             
            
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('programs') || request()->routeIs('programs.index') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('programs')); ?>">🎓Programs</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('programs') || request()->routeIs('programs.index') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('programs')); ?>" aria-label="Programs" title="Programs"><span class="sidebar-icon" aria-hidden="true">🎓</span><span class="sidebar-label">Course</span></a></li>
             
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('settings') || request()->is('settings*') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('settings')); ?>">⚙️Settings</a></li>
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('reports') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('reports')); ?>">📋Reports</a></li>
-
-            <?php elseif($role === 3): ?>
-            
-                        <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('dashboard')); ?>">📊Dashboard</a></li>
-            
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('users.index') ? 'active fw-bold' : ''); ?>" href=<?php echo e(route('users.index')); ?>>👥Users</a></li>
-            
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('myschedule') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('myschedule')); ?>">📆My Schedule and Attendance</a></li>
-            
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('course') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route ('course')); ?>">📚Subject</a></li>
-            
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('schedules') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('schedules')); ?>">✏️Create Schedules</a></li>
-           
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('programs') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('programs')); ?>">🎓Programs</a></li>
-            
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('settings') || request()->is('settings*') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('settings')); ?>">⚙️Settings</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('settings') || request()->is('settings*') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('settings')); ?>" aria-label="Settings" title="Settings"><span class="sidebar-icon" aria-hidden="true">⚙️</span><span class="sidebar-label">Settings</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('reports') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('reports')); ?>" aria-label="Reports" title="Reports"><span class="sidebar-icon" aria-hidden="true">📋</span><span class="sidebar-label">Reports</span></a></li>
 
             
+        <?php elseif($role === 3): ?>
+            
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('dashboard') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('dashboard')); ?>" aria-label="Dashboard" title="Dashboard"><span class="sidebar-icon" aria-hidden="true">📊</span><span class="sidebar-label">Dashboard</span></a></li>
+            
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('myschedule') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('myschedule')); ?>" aria-label="My Schedule and Attendance" title="My Schedule and Attendance"><span class="sidebar-icon" aria-hidden="true">📆</span><span class="sidebar-label">My Schedule and Attendance</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('settings') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('settings')); ?>" aria-label="Settings" title="Settings"><span class="sidebar-icon" aria-hidden="true">⚙️</span><span class="sidebar-label">Settings</span></a></li>
         <?php elseif($role === 4): ?>
+        <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('dashboard') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('dashboard')); ?>" aria-label="Dashboard" title="Dashboard"><span class="sidebar-icon" aria-hidden="true">📊</span><span class="sidebar-label">Dashboard</span></a></li>
             
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('dashboard')); ?>">📊Dashboard</a></li>
-            
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('myschedule') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('myschedule')); ?>">📆My Schedule and Attendance</a></li>
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('settings') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('settings')); ?>">⚙️Settings</a></li>
-        <?php elseif($role === 5): ?>
-        <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('dashboard') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('dashboard')); ?>">📊Dashboard</a></li>
-            
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('myschedule') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('myschedule')); ?>">📆My Schedule and Attendance</a></li>
-            <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('settings') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('settings')); ?>">⚙️Settings</a></li>
-        <li class="nav-item"><a class="nav-link <?php echo e(request()->routeIs('reports') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('reports')); ?>">📋Reports</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('myschedule') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('myschedule')); ?>" aria-label="My Schedule and Attendance" title="My Schedule and Attendance"><span class="sidebar-icon" aria-hidden="true">📆</span><span class="sidebar-label">My Schedule and Attendance</span></a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('settings') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('settings')); ?>" aria-label="Settings" title="Settings"><span class="sidebar-icon" aria-hidden="true">⚙️</span><span class="sidebar-label">Settings</span></a></li>
+        <li class="nav-item"><a class="nav-link app-sidebar__nav-link <?php echo e(request()->routeIs('reports') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('reports')); ?>" aria-label="Reports" title="Reports"><span class="sidebar-icon" aria-hidden="true">📋</span><span class="sidebar-label">Reports</span></a></li>
             <?php else: ?>
             
-            <li class="nav-item"><a class="nav-link" href="/">⏻Logout</a></li>
+            <li class="nav-item"><a class="nav-link app-sidebar__nav-link" href="/" aria-label="Logout" title="Logout"><span class="sidebar-icon" aria-hidden="true">⏻</span><span class="sidebar-label">Logout</span></a></li>
             <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
         </ul>
     </div>
 
-
-<?php
-    $latestSemyr = \App\Models\semyr::query()->latest('id')->first();
-?>
-
-<?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(session('logged_in')): ?>
-    <div class="text-center mb-2" style="font-size: .85rem; color:#6c757d;">
+<?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(session('logged_in') && request()->routeIs('profile')): ?>
+    <?php
+        $latestSemyr = \App\Models\Report::activeTerm();
+    ?>
+    <div class="app-sidebar__term text-center mb-2" style="font-size: .85rem; color:#6c757d;">
+        <span class="sidebar-icon" aria-hidden="true">📅</span>
+        <div class="sidebar-label">
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($latestSemyr): ?>
             <div><strong><?php echo e($latestSemyr->school_year); ?></strong></div>
             <div><?php echo e($latestSemyr->semester); ?></div>
         <?php else: ?>
             <div>School year / semester not set</div>
         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+        </div>
     </div>
 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
-<div class="btn btn-outline-dark w-100 nav-item text-center">
-    <a class="nav-link <?php echo e(request()->routeIs('profile') ? 'active fw-bold' : ''); ?>" href="<?php echo e(route('profile')); ?>">👤Profile</a>
-</div>
-
     
-    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(session('logged_in')): ?>
+    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(session('logged_in') && request()->routeIs('profile')): ?>
         <div class="app-sidebar__footer " style="margin-bottom: 5rem;">
             <form method="POST" action="<?php echo e(route('logout')); ?>">
                 <?php echo csrf_field(); ?>
-                <button type="submit" class="btn btn-outline-danger w-100">⏻Logout</button>
+                <button type="submit" class="btn btn-outline-danger w-100 app-sidebar__logout" aria-label="Logout" title="Logout"><span class="sidebar-icon" aria-hidden="true">⏻</span><span class="sidebar-label">Logout</span></button>
             </form>
         </div>
     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 </nav>
 
+<?php echo $__env->make('partials.app-header', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
 
 <style>
@@ -156,6 +128,7 @@
         display:flex;
         flex-direction:column;
         box-shadow: 0 12px 30px rgba(20, 42, 55, 0.06);
+        transition: width 0.2s ease, padding 0.2s ease;
     }
 
     body > .app-sidebar + * {
@@ -165,7 +138,7 @@
 
     .app-sidebar__header{
         display:flex;
-        align-items:flex-start;
+        align-items:center;
         justify-content:space-between;
         gap:12px;
         margin-bottom:16px;
@@ -179,7 +152,7 @@
         width:calc(100% - 260px);
     }
 
-    .app-sidebar__brand{margin-bottom:12px;}
+    .app-sidebar__brand{margin-bottom:0;}
     .app-sidebar__brand-link{
         font-weight:800;
         font-size:1.25rem;
@@ -188,22 +161,55 @@
         letter-spacing: 0.03em;
     }
     .app-sidebar__user{font-size:.85rem;color: var(--college-muted); margin-top:4px;}
-    .app-sidebar__notifications{
-        width:36px;
-        height:36px;
-        padding:0;
+    .app-sidebar__toggle{
+        position:absolute;
+        top:50%;
+        right:0;
+        transform:translateY(-50%);
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        width:28px;
+        height:140px;
         flex:0 0 auto;
-        background: linear-gradient(135deg, var(--college-yellow-soft), #fff);
-        border: 1px solid rgba(243,214,93,0.38);
-        color: var(--college-text);
+        padding:0;
+        border:1px solid rgba(46,111,181,0.16);
+        border-right:0;
+        border-radius:14px 0 0 14px;
+        background:linear-gradient(135deg, rgba(47,143,98,0.1), rgba(46,111,181,0.1));
+        color:var(--college-green-deep);
+        cursor:pointer;
+        font-size:1.35rem;
+        line-height:1;
+    }
+    .app-sidebar__toggle:hover{
+        box-shadow:0 0 0 2px rgba(243,214,93,0.16), 0 5px 14px rgba(46,111,181,0.16);
+    }
+    .app-sidebar__toggle:focus-visible{
+        outline:3px solid rgba(46,111,181,0.35);
+        outline-offset:2px;
     }
     .notification-icon{
         display:inline-block;
         line-height:1;
     }
-    .app-sidebar__notifications:focus-visible{
-        outline:3px solid rgba(46,111,181,0.35);
-        outline-offset:2px;
+    .app-sidebar__nav-link,
+    .app-sidebar__logout{
+        display:flex;
+        align-items:center;
+        gap:12px;
+    }
+    .sidebar-icon{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        width:24px;
+        min-width:24px;
+        font-size:1.1rem;
+        line-height:1;
+    }
+    .app-sidebar__nav-link .sidebar-label{
+        min-width:0;
     }
     .app-sidebar__body{flex:1; overflow:auto; padding-right:6px;}
     .app-sidebar__body .nav-link{
@@ -226,6 +232,68 @@
     }
     .app-sidebar__footer{padding-top:12px;}
 
+    body.sidebar-collapsed .app-sidebar{
+        width:76px !important;
+        padding:16px 8px;
+    }
+    body.sidebar-collapsed .app-sidebar__brand,
+    body.sidebar-collapsed .app-sidebar__user,
+    body.sidebar-collapsed .sidebar-label{
+        display:none !important;
+    }
+    body.sidebar-collapsed .app-sidebar__header{
+        flex-direction:column;
+        justify-content:center;
+        gap:8px;
+    }
+    body.sidebar-collapsed .app-sidebar__body{
+        padding-right:0;
+    }
+    body.sidebar-collapsed .app-sidebar__body .nav-link{
+        justify-content:center;
+        gap:0;
+        padding-left:0.25rem;
+        padding-right:0.25rem;
+    }
+    body.sidebar-collapsed .app-sidebar__term{
+        display:flex;
+        justify-content:center;
+    }
+    body.sidebar-collapsed .app-sidebar .btn-outline-dark{
+        padding-left:0.25rem;
+        padding-right:0.25rem;
+    }
+    body.sidebar-collapsed .app-sidebar__footer{
+        margin-bottom:0 !important;
+    }
+    body.sidebar-collapsed .app-sidebar__logout{
+        justify-content:center;
+        gap:0;
+        padding-left:0.25rem;
+        padding-right:0.25rem;
+    }
+    body.sidebar-collapsed .page-content,
+    body.sidebar-collapsed .app-shell__content{
+        margin-left:76px;
+        width:calc(100% - 76px);
+    }
+    body.sidebar-collapsed > .app-sidebar + *{
+        margin-left:76px;
+        width:calc(100% - 76px);
+    }
+
+    @media (min-width: 768px){
+        body.sidebar-collapsed .profile-sidebar-column{
+            flex:0 0 92px;
+            max-width:92px;
+        }
+        body.sidebar-collapsed .profile-content-column{
+            flex:1 0 0;
+            width:calc(100% - 92px);
+            max-width:calc(100% - 92px);
+        }
+    }
+
     body[data-theme="dark"] {
         background: #0b1220;
         color: #edf2f7;
@@ -245,15 +313,10 @@
         box-shadow: 0 12px 28px rgba(2, 6, 23, 0.45);
     }
 
-    body[data-theme="dark"] .app-sidebar__notifications {
-        background: linear-gradient(135deg, rgba(243,214,93,0.95), rgba(125,211,252,0.9));
-        border-color: rgba(243,214,93,0.8);
-        color: #0f172a;
-        box-shadow: 0 0 18px rgba(243,214,93,0.35), 0 0 24px rgba(96,165,250,0.22);
-    }
-
-    body[data-theme="dark"] .app-sidebar__notifications .notification-icon {
-        filter: none;
+    body[data-theme="dark"] .app-sidebar__toggle{
+        background:linear-gradient(135deg, rgba(47,143,98,0.2), rgba(46,111,181,0.2));
+        border-color:rgba(148,163,184,0.24);
+        color:#e2e8f0;
     }
 
     body[data-theme="dark"] .app-sidebar .btn-outline-dark {
@@ -391,8 +454,15 @@
     @media (max-width: 767.98px){
         /* keep sidebar content visible when included on mobile pages */
         .app-sidebar{display:block; position:relative; width:100%; height:auto; border-right:none; padding:12px;}
+        .app-sidebar__toggle{
+            top:12px;
+            right:0;
+            transform:none;
+            height:100px;
+        }
         .app-sidebar__body{max-height:none; overflow:visible;}
         .app-shell__content{margin-left:0; width:100%;}
+        body.sidebar-collapsed .app-shell__content{margin-left:0 !important; width:100% !important;}
         body > .app-sidebar + * {
             margin-left: 0 !important;
             width: 100% !important;
@@ -439,55 +509,124 @@
 </script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const buttons = document.querySelectorAll('.notifications-trigger');
-        if (!buttons.length) return;
+    if (!window.rfinsideNotificationsHandlerBound) {
+        window.rfinsideNotificationsHandlerBound = true;
+        window.rfinsideNotificationsLoading = false;
 
-        buttons.forEach(function (button) {
-            function bindModal(modal) {
-                if (!modal || modal.dataset.notificationsAccessibilityBound) return;
+        document.addEventListener('click', async function (event) {
+            const button = event.target instanceof Element
+                ? event.target.closest('.notifications-trigger')
+                : null;
+            if (!button) return;
 
-                modal.dataset.notificationsAccessibilityBound = 'true';
-                modal.addEventListener('shown.bs.modal', function () {
-                    button.setAttribute('aria-expanded', 'true');
+            event.preventDefault();
+            if (window.rfinsideNotificationsLoading) return;
+
+            window.rfinsideNotificationsLoading = true;
+            const buttons = document.querySelectorAll('.notifications-trigger');
+            buttons.forEach(function (notificationButton) {
+                notificationButton.disabled = true;
+                notificationButton.setAttribute('aria-busy', 'true');
+            });
+
+            let modal;
+            try {
+                if (!window.bootstrap) {
+                    throw new Error('Bootstrap is not available to open notifications.');
+                }
+
+                const currentModal = document.getElementById('notificationsModal');
+                if (currentModal && currentModal.classList.contains('show')) {
+                    bootstrap.Modal.getOrCreateInstance(currentModal).show();
+                    return;
+                }
+
+                const response = await fetch(button.dataset.notificationsUrl, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 });
-                modal.addEventListener('hidden.bs.modal', function () {
-                    button.setAttribute('aria-expanded', 'false');
-                    button.focus();
+
+                if (!response.ok) {
+                    throw new Error(`Notifications endpoint returned HTTP ${response.status}`);
+                }
+
+                if (currentModal) {
+                    bootstrap.Modal.getInstance(currentModal)?.dispose();
+                    currentModal.remove();
+                }
+
+                document.body.insertAdjacentHTML('beforeend', await response.text());
+                modal = document.getElementById('notificationsModal');
+                if (!modal) {
+                    throw new Error('Notifications response did not contain #notificationsModal.');
+                }
+
+                if (!modal.dataset.notificationsAccessibilityBound) {
+                    modal.dataset.notificationsAccessibilityBound = 'true';
+                    modal.addEventListener('shown.bs.modal', function () {
+                        button.setAttribute('aria-expanded', 'true');
+                    });
+                    modal.addEventListener('hidden.bs.modal', function () {
+                        button.setAttribute('aria-expanded', 'false');
+                        if (button.isConnected) button.focus();
+                    });
+                }
+
+                bootstrap.Modal.getOrCreateInstance(modal).show();
+            } catch (error) {
+                console.error('Error loading notifications:', error);
+            } finally {
+                window.rfinsideNotificationsLoading = false;
+                buttons.forEach(function (notificationButton) {
+                    notificationButton.disabled = false;
+                    notificationButton.removeAttribute('aria-busy');
                 });
             }
-
-            button.addEventListener('click', async function (event) {
-                event.preventDefault();
-                button.disabled = true;
-                button.setAttribute('aria-busy', 'true');
-
-                let modal;
-                try {
-                    const response = await fetch(button.dataset.notificationsUrl, {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                    });
-
-                    if (!response.ok) {
-                        throw new Error(`Notifications endpoint returned HTTP ${response.status}`);
-                    }
-
-                    document.getElementById('notificationsModal')?.remove();
-                    document.body.insertAdjacentHTML('beforeend', await response.text());
-                    modal = document.getElementById('notificationsModal');
-                } catch (error) {
-                    console.error('Error loading notifications:', error);
-                } finally {
-                    button.disabled = false;
-                    button.removeAttribute('aria-busy');
-                }
-
-                if (modal && window.bootstrap) {
-                    bindModal(modal);
-                    bootstrap.Modal.getOrCreateInstance(modal).show();
-                }
-            });
         });
-    });
+    }
+</script>
+
+<script>
+    if (!window.appSidebarCollapseInitialized) {
+        window.appSidebarCollapseInitialized = true;
+
+        const storageKey = 'rfinside.sidebar-collapsed';
+        let isCollapsed = false;
+
+        try {
+            isCollapsed = window.localStorage.getItem(storageKey) === 'true';
+        } catch (error) {
+            console.warn('Sidebar preference could not be loaded.', error);
+        }
+
+        function updateSidebarState() {
+            document.body.classList.toggle('sidebar-collapsed', isCollapsed);
+            document.querySelectorAll('.app-sidebar__toggle').forEach(function (button) {
+                button.setAttribute('aria-expanded', String(!isCollapsed));
+                button.setAttribute('aria-label', isCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
+                button.title = isCollapsed ? 'Expand sidebar' : 'Collapse sidebar';
+                button.querySelector('.sidebar-icon').textContent = isCollapsed ? '›' : '‹';
+            });
+        }
+
+        updateSidebarState();
+
+        document.addEventListener('click', function (event) {
+            const toggle = event.target instanceof Element
+                ? event.target.closest('.app-sidebar__toggle')
+                : null;
+
+            if (!toggle) return;
+
+            isCollapsed = !isCollapsed;
+
+            try {
+                window.localStorage.setItem(storageKey, String(isCollapsed));
+            } catch (error) {
+                console.warn('Sidebar preference could not be saved.', error);
+            }
+
+            updateSidebarState();
+        });
+    }
 </script>
 <?php /**PATH /Volumes/shared file/4th year/capstone project/RFInsiDe/resources/views/sidebar.blade.php ENDPATH**/ ?>

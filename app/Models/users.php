@@ -25,6 +25,7 @@ protected $table = 'users';
         'educational_attainment',
         'scholarship',
         'equivalent_load_credits',
+        'college_id',
         'employee_ID',
         'role',
         'email',

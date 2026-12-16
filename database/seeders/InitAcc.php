@@ -2,17 +2,17 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use App\Models\users;
-use App\Models\college;
+use App\Models\User;
+use App\Models\College;
 use App\Models\semyr;
-use App\Models\course;
-use App\Models\programs;
+use App\Models\Course;
+use App\Models\Programs;
 use App\Models\room;
 use App\Models\ProgramClass;
-use App\Models\bldg as building;
+use App\Models\bldg;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class InitAcc extends Seeder
 {
@@ -21,103 +21,112 @@ class InitAcc extends Seeder
      */
     public function run(): void
     {
-        college::create([
-            'college_name' => 'Admin',
-            'abbreviation' => 'admin',
-            'description' => '',
-        ]);
+        DB::transaction(function (): void {
+            $adminCollege = College::updateOrCreate(
+                ['abbreviation' => 'admin'],
+                ['college_name' => 'Admin', 'description' => '']
+            );
+            $ccitCollege = College::updateOrCreate(
+                ['abbreviation' => 'CCIT'],
+                [
+                    'college_name' => 'College of Communication and Information technology',
+                    'description' => '',
+                ]
+            );
 
-        college::create([
-            'college_name' => 'College of Communication and Information technology',
-            'abbreviation' => 'CCIT',
-            'description' => '',
-        ]);
-         building::create ([
-        'college_id' => '2',
-        'bldg_name' => 'College of Communication and Information Technology',
-        'bldg_abbr' => 'CCIT'
-        ]);
-        
-    users::create([
-        'first_name' => 'Eron',
-        'last_name' => 'Tobia',
-        'middle_name' => 'P.',
-        'employee_ID' => '22-03940',
-        'college_id' => '1',
-        'role' => '1',
-        'email' => 'admin@local',
-        'password' => Hash::make ('admin123'),
+            bldg::updateOrCreate(
+                ['bldg_abbr' => 'CCIT'],
+                [
+                    'college_id' => $ccitCollege->id,
+                    'bldg_name' => 'College of Communication and Information Technology',
+                ]
+            );
 
-    ]);
-    
-    users::create([
-        'first_name' => 'Ashley',
-        'last_name' => 'Domenden',
-        'middle_name' => 'S.',
-        'employee_ID' => '22-2222',
-        'college_id' => '2',
-        'role' => '2',
-        'email' => 'dean@local',
-        'password' => Hash::make ('admin123'),
+            $accounts = [
+                [
+                    'employee_ID' => '22-03940',
+                    'first_name' => 'Eron',
+                    'last_name' => 'Tobia',
+                    'middle_name' => 'P.',
+                    'college_id' => $adminCollege->id,
+                    'role' => 1,
+                    'email' => 'admin@local',
+                ],
+                [
+                    'employee_ID' => '22-2222',
+                    'first_name' => 'Ashley',
+                    'last_name' => 'Domenden',
+                    'middle_name' => 'S.',
+                    'college_id' => $ccitCollege->id,
+                    'role' => 2,
+                    'email' => 'dean@local',
+                ],
+                [
+                    'employee_ID' => '44-4444',
+                    'first_name' => 'Kerby',
+                    'last_name' => 'Palamo',
+                    'middle_name' => 'M.',
+                    'college_id' => $ccitCollege->id,
+                    'role' => 3,
+                    'email' => 'faculty@local',
+                ],
+                [
+                    'employee_ID' => '55-5555',
+                    'first_name' => 'John',
+                    'last_name' => 'Doe',
+                    'middle_name' => 'M.',
+                    'college_id' => $ccitCollege->id,
+                    'role' => 4,
+                    'email' => 'Programhead@local',
+                ],
+            ];
 
-    ]);
-    users::create([
-        'first_name' => 'Kerby',
-        'last_name' => 'Palamo',
-        'middle_name' => 'M.',
-        'employee_ID' => '44-4444',
-        'college_id' => '2',
-        'role' => '3',
-        'email' => 'faculty@local',
-        'password' => Hash::make ('admin123'),
+            foreach ($accounts as $account) {
+                User::updateOrCreate(
+                    ['employee_ID' => $account['employee_ID']],
+                    [...$account, 'password' => Hash::make('admin123')]
+                );
+            }
 
-    ]);
-    users::create([
-        'first_name' => 'John',
-        'last_name' => 'Doe',
-        'middle_name' => 'M.',
-        'employee_ID' => '55-5555',
-        'college_id' => '2',
-        'role' => '4',
-        'email' => 'Programhead@local',
-        'password' => Hash::make ('admin123'),
-    ]);
+            semyr::updateOrCreate(
+                ['semester' => '1st Sem', 'school_year' => '2025-2026'],
+                []
+            );
 
-        semyr::create([
-            'semester' => '1st Sem',
-            'school_year' => '2025-2026',
-        ]);
+            $course = Course::updateOrCreate(
+                ['course_code' => 'IT101'],
+                [
+                    'college_id' => $ccitCollege->id,
+                    'course_name' => 'Introduction to Programming',
+                    'lecture_units' => 2,
+                    'lab_units' => 1,
+                    'units' => 3,
+                ]
+            );
 
-        course::create([
-            'college_id' => 2,
-            'course_code' => 'IT101',
-            'course_name' => 'Introduction to Programming',
-            'lecture_units' => 2,
-            'lab_units' => 1,
-            'units' => '2'
-        ]);
+            $program = Programs::updateOrCreate(
+                ['program_abbr' => 'BSIT'],
+                [
+                    'college_id' => $ccitCollege->id,
+                    'program_name' => 'Bachelor of Science in Information Technology',
+                    'description' => '',
+                ]
+            );
 
-        programs::create([
-        'college_id' => '2',
-        'program_abbr' => 'BSIT',
-        'program_name' => 'Bachelor of Science in Information Technology',
-        'description' => ''
-        ]);
+            $building = bldg::where('bldg_abbr', 'CCIT')->firstOrFail();
+            room::updateOrCreate(
+                ['room_name' => 'CC101'],
+                [
+                    'room_type' => 'Lab',
+                    'status' => 'vacant',
+                    'bldg_id' => $building->id,
+                ]
+            );
 
-        room::create ([
-    'room_name' => 'CC101',
-    'room_type' => 'Lab',
-    'status' => 'vacant',
-    'bldg_id' => '1'
-        ]);
-        
-        ProgramClass::create ([
-        'program_id' => 1,
-       'year_level' => 1,
-       'section' => 'A', 
-       'class_count' => 42
-    ]);
+            ProgramClass::updateOrCreate(
+                ['program_id' => $program->id, 'year_level' => 1, 'section' => 'A'],
+                ['class_count' => 42]
+            );
+        });
     }
-
 }
-
